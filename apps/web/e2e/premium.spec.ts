@@ -424,7 +424,7 @@ test.describe("Map PRO badge in the header and mobile menu", () => {
   // session loads it is the same box, invisible: no locked → unlocked flash, no layout shift.
   async function pill(page: Page) {
     if (isPhone(page)) {
-      await page.getByRole("button", { name: "Menu" }).click();
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
       return page.locator("[id^=mobile-menu]").getByTestId("pro-pill");
     }
     return page.getByRole("navigation", { name: "Main" }).getByTestId("pro-pill");
