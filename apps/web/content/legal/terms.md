@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Effective date:** [OWNER: effective date]
+**Effective date:** December 2, 2026
 
 These Terms of Service ("Terms") are an agreement between you and **EdgeFront**, a sole proprietorship based in Florida, USA ("EdgeFront", "we", "us"). They govern your use of getedgefront.com and its related services (the "Service").
 
@@ -26,7 +26,7 @@ EdgeFront shows weather observations, daily climate reports, forecasts and model
 ## 4. Your account
 - Give accurate information and keep your sign-in details secure. You are responsible for activity on your account.
 - An account is for **one person**. Don't share your account or your Premium access.
-- Tell us at [OWNER: support email] if you think your account has been used without permission.
+- Tell us at support@getedgefront.com if you think your account has been used without permission.
 
 ## 5. Premium subscription, free trial and automatic renewal
 **Price.** Premium costs **$20.00 per month plus any applicable sales tax, VAT or GST** ("tax"), unless a different price is shown to you at checkout. The price shown at checkout is the price you agree to.
@@ -43,7 +43,7 @@ EdgeFront shows weather observations, daily climate reports, forecasts and model
 - in your account, under **Account → Manage billing**; or
 - from your Link account at link.com.
 
-Cancellation takes effect at the end of your current paid period. You keep Premium until then and are not charged again. For details, see our [Refund & Cancellation Policy](/refund), or contact us at [OWNER: support email].
+Cancellation takes effect at the end of your current paid period. You keep Premium until then and are not charged again. For details, see our [Refund & Cancellation Policy](/refund), or contact us at support@getedgefront.com.
 
 **Who processes your payment.**
 - Payments are processed by **Link**, a service of Stripe, which acts as the reseller and **merchant of record** for your purchase ("Sold through Link").
@@ -101,7 +101,7 @@ You will defend and indemnify EdgeFront against claims, losses and costs (includ
 ## 13. Governing law and disputes
 - These Terms are governed by the laws of the **State of Florida**, without regard to its conflict-of-law rules, and by applicable U.S. federal law.
 - Any dispute will be brought only in the state or federal courts located in the **State of Florida**, and you and we consent to those courts' jurisdiction. Either party may instead bring an individual claim in small claims court if it qualifies.
-- Please contact us first at [OWNER: support email] so we can try to resolve the problem informally.
+- Please contact us first at support@getedgefront.com so we can try to resolve the problem informally.
 - If you are a consumer living outside the United States, you keep any protections of your country's mandatory consumer laws.
 
 ## 14. Changes to these Terms
@@ -118,4 +118,4 @@ You will defend and indemnify EdgeFront against claims, losses and costs (includ
 - **Events beyond our control.** We are not liable for delays or failures caused by events beyond our reasonable control. Examples include outages of data providers or hosting.
 
 ## 16. Contact
-EdgeFront · Email: [OWNER: support email]
+EdgeFront · Email: support@getedgefront.com

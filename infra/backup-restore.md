@@ -24,7 +24,7 @@ volume-restored database.
 ## Owner setup (one time)
 
 **AWS S3** (the owner's choice, named in the Privacy Policy: bucket `edgefront-backups`, US-East):
-1. S3 → Create bucket `edgefront-backups` in **US East (N. Virginia) `us-east-1`** (or Ohio
+1. S3 → Create bucket `edgefront-backups` in **US East (N. Virginia) `us-east-1`** (owner, 2026-11-28; not Ohio
    `us-east-2`; the region in the endpoint and `BACKUP_S3_REGION` must be the bucket's). Keep
    **Block all public access** on. Objects are encrypted at rest (SSE-S3, the S3 default).
 2. IAM → Users → create `edgefront-backup` (no console access) with an inline policy limited to the

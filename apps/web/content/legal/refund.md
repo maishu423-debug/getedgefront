@@ -1,6 +1,6 @@
 # Refund & Cancellation Policy
 
-**Effective date:** [OWNER: effective date]
+**Effective date:** December 2, 2026
 
 This policy is part of our [Terms of Service](/terms). It applies to the EdgeFront Premium subscription.
 
@@ -41,7 +41,7 @@ We may also give a refund or credit at our discretion in other cases, for exampl
 - Refunds go back to your original payment method, normally within 5–10 business days, depending on your bank.
 
 ## How to ask for a refund
-Email [OWNER: support email] with:
+Email support@getedgefront.com with:
 - the email address on your account;
 - the date and amount of the charge;
 - why you think it should be refunded.
@@ -55,4 +55,4 @@ Please contact us before disputing a charge with your bank. Most billing problem
 - If you don't want to continue at the new price, cancel before the change takes effect and you won't be charged the new price.
 
 ## Contact
-EdgeFront · Email: [OWNER: support email]
+EdgeFront · Email: support@getedgefront.com

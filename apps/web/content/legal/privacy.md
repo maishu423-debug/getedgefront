@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** [OWNER: effective date]
+**Effective date:** December 2, 2026
 
 This policy explains how **EdgeFront**, a sole proprietorship based in Florida, USA ("EdgeFront", "we", "us"), collects, uses and shares personal information when you use getedgefront.com (the "Service").
 
@@ -96,7 +96,7 @@ We may also disclose information:
 - **Deletion:** delete your account in **Account**, or ask us.
 - **Email:** you can't opt out of transactional emails while you have an account, because they're needed for the Service. We don't send marketing emails.
 
-To make a request, email [OWNER: support email] from the address on your account. We will respond within 30 days and may need to verify your identity. We will not discriminate against you for using your rights.
+To make a request, email support@getedgefront.com from the address on your account. We will respond within 30 days and may need to verify your identity. We will not discriminate against you for using your rights.
 
 **EEA/UK users** also have the right to:
 - object to or restrict certain processing;
@@ -120,4 +120,4 @@ We don't track users across other websites and don't sell or share personal info
 - The effective date at the top shows the latest version.
 
 ## 12. Contact
-EdgeFront · Email: [OWNER: support email]
+EdgeFront · Email: support@getedgefront.com
