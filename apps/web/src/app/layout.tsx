@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   description:
     "Hourly METARs, NWS daily climate reports and ASOS daily summaries, and NWS forecasts for the U.S. stations that Kalshi, Polymarket and Robinhood weather markets use, each with its source and time stamp.",
   openGraph: { siteName: "EdgeFront", type: "website", locale: "en_US" },
-  twitter: { card: "summary" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#101A1C", width: "device-width", initialScale: 1 };

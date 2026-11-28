@@ -95,3 +95,43 @@ test.describe("layout stability", () => {
     );
   });
 });
+
+test.describe("/sources and /status (v2-polish)", () => {
+  test("/sources: compact cards with the required credits, live status linked, about one screen", async ({ page }) => {
+    await page.goto("/sources");
+    await expect(page.getByRole("heading", { level: 1, name: "Sources" })).toBeVisible();
+    await expect(page.getByTestId("source-card")).toHaveCount(8);
+    for (const credit of [
+      "Contains ECMWF open data © ECMWF, licensed under Creative Commons Attribution 4.0 (CC BY 4.0)",
+      "Map data © OpenStreetMap contributors (ODbL)",
+      "DSM via Iowa Environmental Mesonet, Iowa State University.",
+      "Not official METAR reports; no METAR quality control.",
+    ]) {
+      await expect(page.getByText(credit, { exact: false }).first()).toBeVisible();
+    }
+    await expect(page.getByTestId("rounding-note")).toContainText("1–2 °F off the station's own reading");
+    await expect(page.getByText("How often")).toHaveCount(0);
+    await expect(page.getByText("Live status", { exact: true })).toHaveCount(0);
+    await page.getByTestId("status-link").getByRole("link", { name: "Status" }).click();
+    await expect(page).toHaveURL(/\/status$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Status" })).toBeVisible();
+  }); // prettier-ignore
+
+  test("/sources fits about one screen on desktop", async ({ page }) => {
+    test.skip(isPhone(page), "phones scroll");
+    await page.goto("/sources");
+    const h = await page.locator("main").evaluate((m) => m.getBoundingClientRect().height);
+    expect(h).toBeLessThan(1000);
+  });
+
+  test("/status lists every feed with its state, the 5-minute feed included", async ({ page }) => {
+    await page.goto("/status");
+    const rows = page.getByTestId("status-row");
+    await expect(rows.first()).toBeVisible();
+    for (const key of ["hfmetar", "metar", "cli", "forecast"]) {
+      await expect(page.locator(`[data-testid=status-row][data-key=${key}]`)).toHaveCount(1);
+    }
+    await expect(page.locator("[data-key=hfmetar]")).toContainText(/\d+ of \d+ stations reported/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }); // prettier-ignore
+});

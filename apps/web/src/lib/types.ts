@@ -248,9 +248,26 @@ export interface SourceStatus {
   healthy: boolean;
 }
 
+export interface HfStage {
+  count: number;
+  p50_s: number | null;
+  p95_s: number | null;
+}
+
+/** The 5-minute pipeline (v2 Phase 9 B8): its own block, not in `sources`. */
+export interface HfStatus {
+  last_success_at: string | null;
+  last_error_at: string | null;
+  last_reading_at: string | null;
+  stations_reporting_30m: string[];
+  stations_missing_30m: string[];
+  latency: { window_hours: number; rows: number; ingested?: HfStage | null };
+}
+
 export interface StatusResponse {
   generated_at: string;
   sources: SourceStatus[];
+  hfmetar?: HfStatus | null;
 }
 
 export interface Wind {

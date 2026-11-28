@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, "phase-*", "v2-phase-*"]
+    branches: [main, "phase-*", "v2-*"]
   pull_request:
 
 concurrency:

@@ -178,7 +178,8 @@ test.describe("model guidance", () => {
 test.describe("other pages", () => {
   for (const [path, heading] of [
     ["/pricing", "Pricing"],
-    ["/sources", "Sources and definitions"],
+    ["/sources", "Sources"],
+    ["/status", "Status"],
     ["/terms", "Terms and data licences"],
     ["/privacy", "Privacy"],
   ] as const) {

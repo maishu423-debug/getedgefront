@@ -33,6 +33,11 @@ export function authErrorMessage(code: string | undefined, status?: number): str
     case "INVALID_TOKEN":
       return "This link is invalid or has expired. Request a new one.";
     default:
+      // Google sign-in callback errors come back as ?error=<snake_case code> (state_mismatch,
+      // please_restart_the_process, …): plain words plus the code for support, nothing technical.
+      if (code && /^[a-z][a-z0-9_]{1,40}$/.test(code)) {
+        return `Sign-in didn't complete, please try again. (Error code: ${code})`;
+      }
       return "Something went wrong. Please try again.";
   }
 }

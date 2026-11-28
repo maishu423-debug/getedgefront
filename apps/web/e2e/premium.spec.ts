@@ -101,7 +101,7 @@ test.describe("gating and leaks", () => {
       await expect(page.getByTestId("premium-now")).toHaveCount(0);
       await expect(page.getByText("METAR", { exact: true }).first()).toBeVisible();
       if (!isPhone(page)) {
-        await expect(page.getByRole("navigation", { name: "Main" }).getByTestId("pro-pill")).not.toHaveClass(/invisible/); // prettier-ignore
+        await expect(page.getByRole("navigation", { name: "Main" }).getByTestId("pro-pill")).toHaveAttribute("data-state", "locked"); // prettier-ignore
       }
     });
   }
@@ -417,4 +417,51 @@ test.describe("5-minute readings table", () => {
     await expect(page.getByTestId("hf-not-in-feed")).toBeAttached();
     await expect(page.getByTestId("hf-row")).toHaveCount(0);
   }); // prettier-ignore
+});
+
+test.describe("Map PRO badge in the header and mobile menu", () => {
+  // Premium members see it unlocked (open lock, accent colour); everyone else locked. While the
+  // session loads it is the same box, invisible: no locked → unlocked flash, no layout shift.
+  async function pill(page: Page) {
+    if (isPhone(page)) {
+      await page.getByRole("button", { name: "Menu" }).click();
+      return page.locator("[id^=mobile-menu]").getByTestId("pro-pill");
+    }
+    return page.getByRole("navigation", { name: "Main" }).getByTestId("pro-pill");
+  }
+  async function watchStates(page: Page) {
+    // every state the desktop pill ever shows on this load (first paint included)
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      (window as unknown as { __pill: string[] }).__pill = seen;
+      new MutationObserver(() => {
+        const el = document.querySelector('header nav[aria-label="Main"] [data-testid=pro-pill]');
+        const s = el?.getAttribute("data-state");
+        if (s && seen.at(-1) !== s) seen.push(s);
+      }).observe(document, { subtree: true, childList: true, attributes: true });
+    });
+  }
+
+  test("signed out: locked", async ({ page }) => {
+    await page.goto("/");
+    const p = await pill(page);
+    await expect(p).toHaveAttribute("data-state", "locked");
+    await expect(p).toBeVisible();
+  });
+
+  for (const state of ["free", "trialing", "active", "past_due", "canceling"] as const) {
+    const unlocked = state !== "free";
+    test(`${state}: ${unlocked ? "unlocked" : "locked"}, without a flash on load`, async ({ page }, info) => {
+      await userIn(page, info, state);
+      await watchStates(page);
+      await page.goto("/sources");
+      const p = await pill(page);
+      await expect(p).toHaveAttribute("data-state", unlocked ? "unlocked" : "locked");
+      await expect(p).toBeVisible();
+      if (!isPhone(page)) {
+        const seen = await page.evaluate(() => (window as unknown as { __pill: string[] }).__pill);
+        expect(seen.filter((s) => s !== "pending")).toEqual([unlocked ? "unlocked" : "locked"]);
+      }
+    }); // prettier-ignore
+  }
 });
