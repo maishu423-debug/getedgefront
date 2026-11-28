@@ -164,7 +164,7 @@ export function SubscriptionCard({
       action: !billing.billingEnabled ? (
         <span className="text-sm text-muted">Subscriptions aren&apos;t available right now.</span>
       ) : !billing.checkoutAllowed ? (
-        <span className="text-sm font-semibold text-muted">Premium is coming soon.</span>
+        <span className="text-sm text-muted">Subscriptions aren&apos;t available right now.</span>
       ) : !emailVerified ? (
         <VerifyEmailPrompt email={email} next="/account" />
       ) : (

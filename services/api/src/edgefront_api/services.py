@@ -28,6 +28,7 @@ from edgefront_core.climate import (
 from edgefront_core.hf_store import SOURCE as HF_SOURCE
 from edgefront_core.hf_store import (
     StageStats,
+    coverage_report,
     latency_report,
     rounding_check,
     stations_reporting,
@@ -43,6 +44,7 @@ from edgefront_core.models import (
     Station,
     StationVenue,
 )
+from edgefront_core.registry import load_registry
 from edgefront_core.settings import Settings
 from edgefront_core.sources import known_sources
 from edgefront_core.units import (
@@ -547,6 +549,34 @@ def status(session: Session, now: datetime, settings: Settings) -> s.StatusRespo
             )
         )
     return s.StatusResponse(generated_at=now, sources=out, hfmetar=hf_status(session, now))
+
+
+def hf_coverage(session: Session, now: datetime, hours: int) -> s.HfCoverageResponse:
+    reg = load_registry()
+    active = set(session.scalars(select(Station.id).where(Station.active)))
+    feed = [e.id for e in reg if e.five_minute_feed and e.id in active]
+    rows = coverage_report(session, now, feed, hours=hours)
+    return s.HfCoverageResponse(
+        generated_at=now,
+        window_hours=hours,
+        gap_minutes=15,
+        not_in_feed=[e.id for e in reg if not e.five_minute_feed and e.id in active],
+        stations=[
+            s.HfStationCoverageOut(
+                station_id=r.station_id,
+                expected=r.expected,
+                readings=r.readings,
+                coverage_pct=round(100 * r.readings / r.expected, 1) if r.expected else 0.0,
+                gaps=[
+                    s.HfGapOut(start=utc(g.start), end=utc(g.end), minutes=g.minutes, open=g.open)
+                    for g in r.gaps
+                ],
+                delay_p50_s=r.ingested.p50_s,
+                delay_p95_s=r.ingested.p95_s,
+            )
+            for r in rows
+        ],
+    )
 
 
 def _stage(v: StageStats) -> s.HfStageOut:

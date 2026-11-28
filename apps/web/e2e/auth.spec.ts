@@ -240,8 +240,8 @@ test.describe("accounts", () => {
       const res = await page.goto(p);
       expect(res?.status()).toBe(200);
     }
-    // Stripe test mode: anonymous visitors see "coming soon" (only allow-listed accounts subscribe)
-    await expect(page.getByText("Premium is coming soon")).toBeVisible();
+    // Stripe test mode: anonymous visitors can't start checkout (only allow-listed accounts subscribe)
+    await expect(page.getByText("Subscriptions aren't available right now")).toBeVisible();
   });
 
   test("header has no layout shift while the session loads", async ({ page }, info) => {

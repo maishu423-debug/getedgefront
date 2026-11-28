@@ -8,6 +8,7 @@ import {
   type SubscriptionSnapshot,
 } from "./entitlement";
 import { checkoutAllowed, parseAllowlist, testModeGate } from "./allowlist";
+import { stripeModeProblem } from "./mode";
 import { formatDay, formatMoney } from "./format";
 import type { BillingStore } from "./store";
 import { billingConfig, e2eFakeStripeUrl, STRIPE_API_VERSION } from "./stripe";
@@ -164,14 +165,21 @@ describe("config and safety", () => {
     expect(billingConfig({})).toBeNull();
     expect(billingConfig({ STRIPE_SECRET_KEY: "sk_test_x" })).toBeNull();
   });
-  it("restricted live keys are refused too", () => {
-    expect(() => billingConfig({ STRIPE_SECRET_KEY: "rk_live_x", STRIPE_PRICE_ID: "price_1" })).toThrow();
-    expect(billingConfig({ STRIPE_SECRET_KEY: "rk_test_x", STRIPE_PRICE_ID: "price_1" })).not.toBeNull();
+  it("STRIPE_MODE must match the key: test keys only in test mode (the default), live only in live", () => {
+    expect(billingConfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_1" })?.mode).toBe("test");
+    expect(billingConfig({ STRIPE_SECRET_KEY: "rk_test_x", STRIPE_PRICE_ID: "p", STRIPE_MODE: "test" })?.taxEnabled).toBe(false);
+    expect(billingConfig({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_ID: "p", STRIPE_MODE: "live" })?.mode).toBe("live");
+    expect(billingConfig({ STRIPE_SECRET_KEY: "rk_live_x", STRIPE_PRICE_ID: "p", STRIPE_MODE: "live" })?.mode).toBe("live");
+    expect(() => billingConfig({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_ID: "p" })).toThrow(/STRIPE_MODE=test \(default\) but STRIPE_SECRET_KEY is a live-mode key/);
+    expect(() => billingConfig({ STRIPE_SECRET_KEY: "rk_live_x", STRIPE_PRICE_ID: "p", STRIPE_MODE: "test" })).toThrow();
+    expect(() => billingConfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "p", STRIPE_MODE: "live" })).toThrow(/STRIPE_MODE=live but STRIPE_SECRET_KEY is a test-mode key/);
+    expect(() => billingConfig({ STRIPE_SECRET_KEY: "pk_live_x", STRIPE_PRICE_ID: "p", STRIPE_MODE: "live" })).toThrow(/not a Stripe secret/);
   });
-  it("test keys work; live keys are refused until Phase 11", () => {
-    expect(billingConfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "price_1" })?.taxEnabled).toBe(false);
-    expect(() => billingConfig({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_ID: "price_1" })).toThrow();
-    expect(billingConfig({ STRIPE_SECRET_KEY: "sk_live_x", STRIPE_PRICE_ID: "p", STRIPE_ALLOW_LIVE: "true" })).not.toBeNull();
+  it("the startup check names the problem, never the key", () => {
+    expect(stripeModeProblem({})).toBeNull(); // billing off
+    expect(stripeModeProblem({ STRIPE_MODE: "production" })).toMatch(/must be "test" or "live"/);
+    const msg = stripeModeProblem({ STRIPE_SECRET_KEY: "sk_live_PLACEHOLDER", STRIPE_MODE: "test" })!;
+    expect(msg).not.toContain("PLACEHOLDER");
   });
   it("tax collection is a config flag", () => {
     expect(billingConfig({ STRIPE_SECRET_KEY: "sk_test_x", STRIPE_PRICE_ID: "p", STRIPE_TAX_ENABLED: "true" })?.taxEnabled).toBe(true);
@@ -536,8 +544,11 @@ describe("test-mode allowlist (BILLING_TEST_ALLOWLIST)", () => {
     expect(checkoutAllowed("owner@example.com", test)).toBe(false);
     expect(testModeGate(test)).toBe(true);
   });
-  it("live mode (Phase 11): the list no longer applies", () => {
-    expect(checkoutAllowed("anyone@example.com", { STRIPE_SECRET_KEY: "sk_live_x" })).toBe(true);
-    expect(testModeGate({ STRIPE_SECRET_KEY: "rk_live_x" })).toBe(false);
+  it("live mode (Phase 11): everyone may subscribe, the list no longer applies", () => {
+    const live = { STRIPE_SECRET_KEY: "sk_live_x", STRIPE_MODE: "live" };
+    expect(checkoutAllowed("anyone@example.com", live)).toBe(true);
+    expect(testModeGate(live)).toBe(false);
+    // rollback: back to test values (STRIPE_MODE=test) restores the allowlist
+    expect(checkoutAllowed("anyone@example.com", { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_MODE: "test" })).toBe(false);
   });
 }); // prettier-ignore

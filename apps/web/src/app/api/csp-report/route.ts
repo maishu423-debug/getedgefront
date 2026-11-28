@@ -1,14 +1,16 @@
+import { sanitizeCspReport } from "@/lib/csp-report";
 import { logJson } from "@/lib/deploy";
 
-/** CSP violation reports (report-only phase): one JSON log line each, nothing stored. */
+/** CSP violation reports: one JSON log line per violation, without personal data (see
+ * lib/csp-report.ts), nothing stored. Kept when the CSP is enforced (Phase 11 B3). */
 export async function POST(req: Request) {
-  const text = (await req.text()).slice(0, 4000);
-  let report: unknown = text;
+  const text = (await req.text()).slice(0, 8000);
+  let body: unknown = null;
   try {
-    report = JSON.parse(text);
+    body = JSON.parse(text);
   } catch {
-    // keep the raw text
+    // not JSON: nothing worth logging
   }
-  logJson("warn", "csp violation", { report });
+  for (const v of sanitizeCspReport(body)) logJson("warn", "csp violation", { ...v });
   return new Response(null, { status: 204 });
 }

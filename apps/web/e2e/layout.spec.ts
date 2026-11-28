@@ -135,3 +135,70 @@ test.describe("/sources and /status (v2-polish)", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }); // prettier-ignore
 });
+
+test.describe("search and sharing (Phase 11 B7)", () => {
+  const PUBLIC = [
+    "/",
+    "/station/KDFW",
+    "/map",
+    "/pricing",
+    "/sources",
+    "/status",
+    "/terms",
+    "/privacy",
+    "/refund",
+  ];
+
+  test("every public page: its own title and description, a canonical URL, Open Graph and Twitter tags", async ({ page }) => {
+    test.skip(isPhone(page), "same HTML on phones");
+    const titles = new Set<string>();
+    const descriptions = new Set<string>();
+    for (const path of PUBLIC) {
+      await page.goto(path);
+      const meta = (sel: string) => page.locator(sel).first().getAttribute("content");
+      const title = await page.title();
+      const desc = (await meta('meta[name="description"]')) ?? "";
+      expect(title, path).not.toBe("");
+      expect(desc.length, path).toBeGreaterThan(30);
+      titles.add(title);
+      descriptions.add(desc);
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+      expect(canonical, path).toBe(`https://getedgefront.com${path === "/" ? "" : path}`); // Next drops the root's "/"
+      expect(await meta('meta[property="og:title"]'), path).toBeTruthy();
+      expect(await meta('meta[property="og:url"]'), path).toBe(canonical);
+      expect(await meta('meta[property="og:image"]'), path).toMatch(/opengraph-image/);
+      expect(await meta('meta[name="twitter:card"]'), path).toBe("summary_large_image");
+    }
+    expect(titles.size).toBe(PUBLIC.length);
+    expect(descriptions.size).toBe(PUBLIC.length);
+  }); // prettier-ignore
+
+  test("station share image: a static PNG with the station, no live values", async ({ page, request }) => {
+    test.skip(isPhone(page), "once is enough");
+    await page.goto("/station/KDFW");
+    const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+    expect(og).toContain("/station/KDFW/opengraph-image");
+    const res = await request.get(new URL(og!).pathname + new URL(og!).search);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toContain("image/png");
+  }); // prettier-ignore
+
+  test("sitemap: home, all 28 stations, map, pricing, sources, status and the legal pages", async ({ request, page }) => {
+    test.skip(isPhone(page), "once is enough");
+    const xml = await (await request.get("/sitemap.xml")).text();
+    const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!.replace("https://getedgefront.com", ""));
+    expect(urls.filter((u) => u.startsWith("/station/"))).toHaveLength(28);
+    for (const p of ["/", "/map", "/pricing", "/sources", "/status", "/terms", "/privacy", "/refund"]) expect(urls).toContain(p);
+    expect(urls.some((u) => /account|signin|api/.test(u))).toBe(false);
+  }); // prettier-ignore
+
+  test("data freshness route: states and ages only, never cached", async ({ request, page }) => {
+    test.skip(isPhone(page), "once is enough");
+    const res = await request.get("/api/health/freshness");
+    expect([200, 503]).toContain(res.status());
+    expect(res.headers()["cache-control"]).toBe("no-store");
+    const body = await res.json();
+    expect(["ok", "stale", "unavailable"]).toContain(body.status);
+    if (body.feeds) expect(Object.keys(body.feeds).sort()).toEqual(["five_minute", "forecast", "metar"]);
+  }); // prettier-ignore
+});

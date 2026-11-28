@@ -8,7 +8,7 @@
  * live map's basemap (v2 Phase 10 B5): OpenFreeMap styles, tiles, glyphs and sprites, and MapLibre
  * runs a same-origin module worker (worker-src; blob: for its fallbacks).
  */
-import { cspMode, hstsEnabled, indexingEnabled } from "./deploy";
+import { cspMode, hstsEnabled, hstsValue, indexingEnabled } from "./deploy";
 
 /** `upgrade-insecure-requests` only takes effect in an enforced policy (browsers ignore it, with a
  * console warning, in report-only mode), so it is sent only when enforcing over HTTPS. */
@@ -51,6 +51,9 @@ export function securityHeaders(https: boolean): Record<string, string> {
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Frame-Options": "DENY",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    // Sign-in with Google and Stripe Checkout are full-page redirects (no pop-ups), so this can be
+    // strict: no other site keeps a handle on our window.
+    "Cross-Origin-Opener-Policy": "same-origin",
   };
   if (process.env.NODE_ENV === "production") {
     // `next dev` needs eval for fast refresh, so the policy is only sent by production builds.
@@ -58,7 +61,7 @@ export function securityHeaders(https: boolean): Record<string, string> {
     const name = enforce ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
     h[name] = contentSecurityPolicy(https, enforce);
   }
-  if (hstsEnabled()) h["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
+  if (hstsEnabled() && https) h["Strict-Transport-Security"] = hstsValue();
   if (!indexingEnabled()) h["X-Robots-Tag"] = "noindex, nofollow";
   return h;
 }

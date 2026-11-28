@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { Board } from "@/components/Board";
@@ -7,6 +8,14 @@ import { StationSearch } from "@/components/StationSearch";
 import { StatusStrip } from "@/components/StatusStrip";
 import { Skeleton, UpstreamDown } from "@/components/states";
 import { getFeed, getStations, getStatus } from "@/lib/api";
+import { pageMeta } from "@/lib/site";
+
+export const metadata: Metadata = pageMeta({
+  title: "EdgeFront — observed weather at the stations weather markets settle on",
+  description:
+    "Hourly METARs, NWS daily climate reports and ASOS daily summaries, and NWS forecasts for the U.S. stations that Kalshi, Polymarket and Robinhood weather markets use, each with its source and time stamp.",
+  path: "/",
+});
 
 export default function Home() {
   return (

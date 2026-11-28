@@ -3,6 +3,8 @@
  * no images, no tracking pixels) plus a text version. Copy is operational, not legal.
  */
 
+import { SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
+
 export interface Email {
   kind:
     | "verify"
@@ -11,7 +13,8 @@ export interface Email {
     | "account_deleted"
     | "existing_account"
     | "trial_ending"
-    | "subscription_cancelled";
+    | "subscription_cancelled"
+    | "alert";
   to: string;
   subject: string;
   html: string;
@@ -42,7 +45,8 @@ function layout(title: string, paragraphs: string[], button?: { label: string; u
     `<p style="margin:0 0 20px;font-weight:700;font-size:18px">EdgeFront</p><h1 style="margin:0 0 16px;font-size:20px">${esc(title)}</h1>` +
     body +
     cta +
-    `<p style="margin:24px 0 0;font-size:13px;color:#4A5552">EdgeFront · getedgefront.com. You received this because of an action on your EdgeFront account.</p>` +
+    `<p style="margin:24px 0 0;font-size:13px;line-height:1.5;color:#4A5552">You received this because of an action on your EdgeFront account. Questions: <a href="mailto:${SUPPORT_EMAIL}" style="color:#0A6E69">${SUPPORT_EMAIL}</a> · <a href="${SITE_URL}/terms" style="color:#0A6E69">Terms</a> · <a href="${SITE_URL}/privacy" style="color:#0A6E69">Privacy</a></p>` +
+    `<p style="margin:8px 0 0;font-size:13px;color:#4A5552">EdgeFront · getedgefront.com</p>` +
     `</div></body></html>`
   );
 }
@@ -55,6 +59,8 @@ function plain(title: string, paragraphs: string[], link?: string) {
     "",
     ...paragraphs.flatMap((p) => [p, ""]),
     ...(link ? [link, ""] : []),
+    `Questions: ${SUPPORT_EMAIL}`,
+    `Terms: ${SITE_URL}/terms · Privacy: ${SITE_URL}/privacy`,
     "EdgeFront · getedgefront.com",
   ].join("\n");
 }
@@ -163,3 +169,10 @@ export const subscriptionCancelled = (to: string, until: string, accountUrl: str
     ],
     { label: "Open your account", url: accountUrl },
   );
+
+/** Phase 11 B4: an operator alert (to ALERT_EMAIL, never to a customer). Plain facts only. */
+export const operatorAlert = (to: string, subject: string, lines: string[]) =>
+  make("alert", to, `[EdgeFront alert] ${subject}`, subject, [
+    ...lines,
+    "Sent by the EdgeFront web service.",
+  ]);

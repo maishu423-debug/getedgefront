@@ -272,6 +272,64 @@ def stations_reporting(session: Session, now: datetime, minutes: int = 30) -> li
     return sorted(session.scalars(q))
 
 
+@dataclass
+class CoverageGap:
+    start: datetime  # the last reading before the gap (or the window start)
+    end: datetime  # the next reading (or "now" when still open)
+    minutes: float
+    open: bool  # still running at report time
+
+
+@dataclass
+class StationCoverage:
+    station_id: str
+    expected: int  # 5-minute slots in the window
+    readings: int
+    gaps: list[CoverageGap]
+    ingested: StageStats  # observation → stored in EdgeFront (live rows only)
+
+
+def coverage_report(
+    session: Session,
+    now: datetime,
+    stations: Sequence[str],
+    *,
+    hours: int = 48,
+    gap_minutes: int = 15,
+    arrival_allowance_minutes: int = 30,
+) -> list[StationCoverage]:
+    """Phase 11 B6: per station, readings received vs 5-minute slots, every gap longer than
+    `gap_minutes` (a missing reading leaves a 10-minute step, so >15 means at least two in a row),
+    and the delay to our database. The window's end allows `arrival_allowance_minutes`: MADIS
+    files arrive 10-25 min after the observation, so the newest slots aren't missing yet."""
+    start = now - timedelta(hours=hours)
+    edge = now - timedelta(minutes=arrival_allowance_minutes)
+    times: dict[str, list[datetime]] = defaultdict(list)
+    q = select(HfObservation.station_id, HfObservation.observed_at).where(
+        HfObservation.observed_at >= start, HfObservation.observed_at <= now
+    )
+    for sid, obs in session.execute(q):
+        times[sid].append(as_utc(obs))
+    lat = latency_report(session, now, hours=hours).per_station
+    limit = timedelta(minutes=gap_minutes)
+    out = []
+    for sid in stations:
+        ts = sorted(times.get(sid, []))
+        gaps: list[CoverageGap] = []
+        prev = start
+        for t in ts:
+            if t - prev > limit:
+                gaps.append(CoverageGap(prev, t, round((t - prev).total_seconds() / 60, 1), False))
+            prev = t
+        if edge - prev > limit:
+            gaps.append(CoverageGap(prev, now, round((now - prev).total_seconds() / 60, 1), True))
+        out.append(StationCoverage(
+            station_id=sid, expected=hours * 12, readings=len(ts), gaps=gaps,
+            ingested=lat.get(sid, {}).get("ingested", StageStats(0, None, None)),
+        ))  # fmt: skip
+    return out
+
+
 # ---------------------------------------------------------------- rounding check (B2 item 5)
 
 

@@ -77,10 +77,11 @@ function PricingCtaInner({
   );
 }
 
+/** Checkout closed (Stripe test mode, or rolled back to it): no promise, no test-mode wording. */
 function ComingSoon() {
   return (
     <span className="inline-flex min-h-10 items-center self-start rounded-[10px] bg-[#E7EAE6] px-4 text-sm font-semibold text-muted">
-      Premium is coming soon
+      Subscriptions aren&apos;t available right now
     </span>
   );
 }

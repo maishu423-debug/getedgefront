@@ -9,6 +9,8 @@ flagged in `qc.off_grid` (raw value kept there), never guessed. Missing stays nu
 Alerts (structured log lines at ERROR, repeated hourly while active, "resolved" at WARNING):
 - `ldm_health`: the LDM API's /health fails;
 - `no_new_readings`: /health is ok but no new 5-minute reading has been stored for 15 minutes.
+Phase 11 B4: the same condition at 30 minutes also emails the operator (ALERT_EMAIL, at most once
+an hour, one "resolved" email when readings arrive again).
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from scipy.io import netcdf_file
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from edgefront_core.alert_email import AlertMailer
 from edgefront_core.db import session_scope
 from edgefront_core.hf_store import SOURCE, HfReading, last_ingested_at, upsert_readings
 from edgefront_core.http import UpstreamError, get_with_retry
@@ -329,6 +332,8 @@ class HfmetarIngest:
         stale_minutes: int = 15,
         now: Callable[[], datetime] = utcnow,
         sleep: Callable[[float], None] = time.sleep,
+        mailer: AlertMailer | None = None,
+        email_stale_minutes: int = 30,
     ) -> None:
         if not token:
             raise ValueError("MADIS_API_TOKEN is not set")
@@ -341,6 +346,8 @@ class HfmetarIngest:
         self.now = now
         self.sleep = sleep
         self.alerts: dict[str, tuple[datetime, datetime]] = {}  # key → (since, last logged)
+        self.mailer = mailer
+        self.email_stale = timedelta(minutes=email_stale_minutes)
         self.live = False  # True after the first run that got a file list: later rows are live
         self.deferred: set[str] = set()  # files left for a later run by the cap: still backfill
 
@@ -459,8 +466,25 @@ class HfmetarIngest:
         self._alert("no_new_readings", stale, "no new 5-minute readings while LDM /health is ok",
                     {"last_ingested_at": last_new.isoformat() if last_new else None,
                      "stale_minutes": self.stale.total_seconds() / 60})  # fmt: skip
+        self._email_stale(last_new)
         self._log(m, started, rss0)
         return m
+
+    def _email_stale(self, last_new: datetime | None) -> None:
+        """Only reached while LDM /health is ok: our side stopped storing new readings."""
+        if self.mailer is None:
+            return
+        key, minutes = "hf_no_new_readings", int(self.email_stale.total_seconds() // 60)
+        if last_new is None or self.now() - last_new > self.email_stale:
+            since = last_new.strftime("%H:%MZ") if last_new else "never"
+            self.mailer.alert(
+                key, f"No new 5-minute readings for {minutes}+ minutes",
+                f"The LDM API /health is OK, but EdgeFront has stored no new 5-minute reading "
+                f"since {since}. Premium 5-minute data is going stale. Check the worker logs "
+                f"(source hfmetar) and the LDM file list.",
+            )  # fmt: skip
+        else:
+            self.mailer.resolved(key, "5-minute readings are arriving again")
 
     def _process(
         self,

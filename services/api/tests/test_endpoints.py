@@ -203,6 +203,23 @@ def test_status(loaded: Engine) -> None:
     assert {x["key"]: x for x in later["sources"]}["metar"]["healthy"] is False  # > 3 x 180 s
 
 
+def test_hf_coverage_lists_feed_stations_without_readings(loaded: Engine) -> None:
+    """Phase 11 B6: coverage metadata only (no 5-minute data in this test DB)."""
+    r = client(loaded).get("/api/v1/status/hf-coverage?hours=48")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["window_hours"] == 48
+    assert body["gap_minutes"] == 15
+    assert sorted(body["not_in_feed"]) == ["KBKF", "KNYC"]
+    assert len(body["stations"]) == 26
+    first = body["stations"][0]
+    assert first["expected"] == 576
+    assert first["readings"] == 0
+    assert first["gaps"][0]["open"] is True
+    assert "temp" not in r.text  # no data values
+    assert client(loaded).get("/api/v1/status/hf-coverage?hours=99").status_code == 422
+
+
 def test_cache_headers_and_etag(loaded: Engine) -> None:
     c = client(loaded)
     r1 = c.get("/api/v1/stations")

@@ -5,7 +5,8 @@
  *    robots.txt that disallows everything). Turned on only after the owner's "go live".
  *  - CSP_MODE=enforce       → send Content-Security-Policy (default: Content-Security-Policy-
  *    Report-Only, violations go to /api/csp-report and the logs).
- *  - HSTS_ENABLED=true      → send Strict-Transport-Security (only once the custom domain is live).
+ *  - HSTS_ENABLED=true      → send Strict-Transport-Security (Phase 11: max-age from HSTS_MAX_AGE,
+ *    default 86400 = 1 day; HSTS_INCLUDE_SUBDOMAINS=true adds includeSubDomains. Never preload.)
  *  - RATE_LIMIT_PER_MINUTE  → per-IP limit on /api/* (default 120).
  */
 export function indexingEnabled(): boolean {
@@ -18,6 +19,13 @@ export function cspMode(): "enforce" | "report-only" {
 
 export function hstsEnabled(): boolean {
   return process.env.HSTS_ENABLED === "true";
+}
+
+/** The Strict-Transport-Security value: 1 day by default (launch), raised by the owner later. */
+export function hstsValue(env: Record<string, string | undefined> = process.env): string {
+  const n = Number(env.HSTS_MAX_AGE ?? "86400");
+  const age = Number.isInteger(n) && n >= 0 && n <= 63_072_000 ? n : 86_400;
+  return `max-age=${age}${env.HSTS_INCLUDE_SUBDOMAINS === "true" ? "; includeSubDomains" : ""}`;
 }
 
 export function rateLimitPerMinute(): number {

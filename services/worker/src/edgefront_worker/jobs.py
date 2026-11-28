@@ -7,6 +7,7 @@ import logging
 import httpx
 from sqlalchemy.orm import Session, sessionmaker
 
+from edgefront_core.alert_email import AlertMailer, mailer_from_env
 from edgefront_core.cli_ingest import run_cli_ingest
 from edgefront_core.dsm_ingest import (
     DsmFetcher,
@@ -25,6 +26,7 @@ from edgefront_core.settings import get_settings
 from edgefront_core.timeutil import utcnow
 from edgefront_worker.grib.ingest import GribModelIngest
 from edgefront_worker.hfmetar import HfmetarIngest
+from edgefront_worker.watchdog import check_sources
 
 log = logging.getLogger("edgefront.worker.jobs")
 
@@ -55,7 +57,7 @@ def metar_job(factory: sessionmaker[Session]) -> None:
 class HfmetarJob:
     """v2 Phase 9: one long-lived client for the LDM API (keep-alive, 60 s cadence)."""
 
-    def __init__(self) -> None:
+    def __init__(self, mailer: AlertMailer | None = None) -> None:
         s = get_settings()
         self.client: httpx.Client = make_client(timeout=30)
         self.ingest = HfmetarIngest(
@@ -65,6 +67,8 @@ class HfmetarJob:
             max_files=s.hf_max_files_per_run,
             backfill_hours=s.hf_backfill_hours,
             stale_minutes=s.hf_stale_minutes,
+            mailer=mailer,
+            email_stale_minutes=s.hf_alert_email_minutes,
         )
 
     def __call__(self, factory: sessionmaker[Session]) -> None:
@@ -72,6 +76,26 @@ class HfmetarJob:
             self.ingest.run(factory)
         except Exception:
             log.exception("hfmetar job failed", extra={"source": "hfmetar"})
+
+
+class WatchdogJob:
+    """Phase 11 B4: emails the operator about sources failing 3 runs in a row."""
+
+    def __init__(self, mailer: AlertMailer) -> None:
+        self.mailer = mailer
+
+    def __call__(self, factory: sessionmaker[Session]) -> None:
+        try:
+            check_sources(factory, self.mailer, get_settings())
+        except Exception:
+            log.exception("watchdog failed", extra={"source": "watchdog"})
+
+
+def alert_mailer() -> AlertMailer | None:
+    m = mailer_from_env()
+    if m is None:
+        log.warning("alert emails off: RESEND_API_KEY, ALERT_EMAIL or EMAIL_FROM not set")
+    return m
 
 
 class ProductJobs:

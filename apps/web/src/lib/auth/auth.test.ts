@@ -141,3 +141,19 @@ describe("email templates", () => {
     expect(resetPassword("a@example.org", "https://s/r").text).toMatch(/1 hour|one hour/i);
   });
 });
+
+describe("transactional email footer (Phase 11 B8)", () => {
+  it("every email names the support address and links the Terms and Privacy Policy", async () => {
+    const T = await import("./templates");
+    for (const e of [
+      T.verifyEmail("a@example.org", "https://getedgefront.com/v?t=1"),
+      T.trialEnding("a@example.org", "Dec 5, 2026", "$21.40", "https://getedgefront.com/account"),
+      T.subscriptionCancelled("a@example.org", "Dec 5, 2026", "https://getedgefront.com/account"),
+    ]) {
+      expect(e.html).toContain('href="mailto:support@getedgefront.com"');
+      expect(e.html).toContain('href="https://getedgefront.com/terms"');
+      expect(e.text).toContain("Questions: support@getedgefront.com");
+      expect(e.text).toContain("Terms: https://getedgefront.com/terms");
+    }
+  });
+});
