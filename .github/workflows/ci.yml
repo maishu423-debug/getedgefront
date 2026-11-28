@@ -153,10 +153,12 @@ jobs:
       - name: Accounts, billing, layout and Premium (Playwright, fake Google + fake Stripe, emails to a file)
         env:
           PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ github.workspace }}/pw.xml
-        run: pnpm --filter @edgefront/web exec playwright test e2e/auth.spec.ts e2e/billing.spec.ts e2e/layout.spec.ts e2e/premium.spec.ts e2e/legal.spec.ts --reporter=list,junit
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/pw.json
+        run: pnpm --filter @edgefront/web exec playwright test e2e/auth.spec.ts e2e/billing.spec.ts e2e/layout.spec.ts e2e/premium.spec.ts e2e/legal.spec.ts --reporter=list,junit,json
       - name: Logs as annotations
         if: failure()
         run: |
+          test -f pw.json && python3 tools/ci_annotate.py pwjson pw.json || true  # incl. flaky tests
           test -f pw.xml && python3 tools/ci_annotate.py junit pw.xml head || true
           python3 tools/ci_annotate.py text "api" api.log || true
           python3 tools/ci_annotate.py text "web" web.log || true
