@@ -109,6 +109,9 @@ export function Footer({ ecmwf = false, iem = false }: { ecmwf?: boolean; iem?: 
           <Link href="/sources" className="text-[#C9D1CE] underline hover:text-white">
             All sources and definitions
           </Link>
+          <Link href="/status" className="text-[#C9D1CE] underline hover:text-white">
+            Live status of every feed
+          </Link>
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="font-semibold text-white">Independent</span>

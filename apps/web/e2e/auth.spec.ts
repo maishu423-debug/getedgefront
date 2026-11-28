@@ -111,6 +111,27 @@ test.describe("accounts", () => {
     await expect(page.getByText("Google is your only way to sign in")).toBeVisible();
   });
 
+  test("Google sign-in works on the first attempt in a fresh browser (one callback, no error)", async ({ page }, info) => {
+    const email = uniqueEmail(info, "goog1st");
+    await setGoogleIdentity(page.context(), { sub: `g-${email}`, email, name: "First Try", email_verified: true });
+    const callbacks: string[] = [];
+    page.on("request", (r) => { if (r.url().includes("/api/auth/callback/google")) callbacks.push(r.url()); });
+    await page.goto("/signin");
+    await page.getByRole("button", { name: "Continue with Google" }).click();
+    await expect(page).toHaveURL(/localhost:3000\/$/);
+    await expectSignedIn(page);
+    expect(callbacks).toHaveLength(1);
+    expect(page.url()).not.toContain("error=");
+  }); // prettier-ignore
+
+  test("a Google callback that can't be completed shows plain words and a code, on the sign-in page", async ({ page }) => {
+    // what a flow started on another host (www) looked like: no state cookie on this host
+    await page.goto("/api/auth/callback/google?state=not-a-real-state&code=x");
+    await expect(page).toHaveURL(/\/signin\?error=state_/);
+    await expect(page.getByRole("alert").filter({ hasText: "Sign-in" })).toHaveText(/^Sign-in didn't complete, please try again\. \(Error code: state_[a-z_]+\)$/);
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  }); // prettier-ignore
+
   test("link Google to a verified password account, then disconnect it", async ({ page }, info) => {
     const email = uniqueEmail(info, "link");
     await signUp(page, "Link Me", email);

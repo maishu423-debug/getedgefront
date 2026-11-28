@@ -333,6 +333,10 @@ function build() {
       },
     },
 
+    // A failed OAuth callback (e.g. "state_mismatch") goes back to the sign-in page, which says
+    // "Sign-in didn't complete" with the code, instead of Better Auth's default (the homepage).
+    onAPIError: { errorURL: `${siteUrl()}/signin` },
+
     advanced: {
       useSecureCookies: process.env.NODE_ENV === "production" && siteUrl().startsWith("https://"),
       ipAddress: { ipAddressHeaders: ["x-real-ip", "x-forwarded-for"] },

@@ -64,7 +64,7 @@ test.describe("billing", () => {
     if (!isPhone(page)) {
       await expect(page.getByTestId("plan-badge")).toHaveText("PREMIUM");
       const nav = page.getByRole("navigation", { name: "Main" }); // the visible (desktop) nav
-      await expect(nav.getByTestId("pro-pill")).toHaveClass(/invisible/);
+      await expect(nav.getByTestId("pro-pill")).toHaveAttribute("data-state", "unlocked");
     }
     // Checkout was created server-side with the trial, the card always collected, one customer
     const s = await fake(request, email);

@@ -19,6 +19,25 @@ import { securityHeaders } from "@/lib/security";
  */
 const KNOWN = new Set(registry.stations.map((s) => s.id));
 
+/**
+ * One host only: www.getedgefront.com → getedgefront.com (308, path and query kept). Sign in with
+ * Google stores its state cookie on the host where the flow starts, but Google always returns to
+ * the canonical host, so a flow started on www failed its first try with "state_mismatch".
+ */
+export function canonicalRedirect(host: string | null, siteUrl: string | undefined): string | null {
+  if (!host || !siteUrl) return null;
+  let canonical: URL;
+  try {
+    canonical = new URL(siteUrl);
+  } catch {
+    return null;
+  }
+  const h = host.toLowerCase().replace(/:\d+$/, "");
+  return canonical.protocol === "https:" && h === `www.${canonical.hostname}`
+    ? canonical.origin
+    : null;
+}
+
 function withHeaders(res: NextResponse, request: NextRequest): NextResponse {
   const https = request.headers.get("x-forwarded-proto") === "https";
   for (const [k, v] of Object.entries(securityHeaders(https))) res.headers.set(k, v);
@@ -27,6 +46,14 @@ function withHeaders(res: NextResponse, request: NextRequest): NextResponse {
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  const origin = canonicalRedirect(request.headers.get("host"), process.env.BETTER_AUTH_URL);
+  if (origin) {
+    return withHeaders(
+      NextResponse.redirect(`${origin}${pathname}${request.nextUrl.search}`, 308),
+      request,
+    );
+  }
 
   // Stripe's webhook is exempt: every request is signature-checked, and Stripe sends bursts
   // (e.g. many events at once when a subscription renews) from a few shared addresses.
