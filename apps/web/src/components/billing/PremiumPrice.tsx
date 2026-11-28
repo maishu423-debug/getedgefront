@@ -10,7 +10,7 @@ export async function PremiumPrice() {
   const p = await premiumPrice();
   if (!p) {
     return (
-      <div className="flex min-h-[40px] flex-col justify-center gap-1">
+      <div className="flex h-10 flex-col justify-center gap-1">
         <span className="text-sm text-text-2">The price isn&apos;t available right now.</span>
       </div>
     );
@@ -18,7 +18,7 @@ export async function PremiumPrice() {
   const short = formatMoney(p.unitAmount, p.currency, true);
   // The renewal terms are in full next to the button (CheckoutDisclosure), not repeated here.
   return (
-    <div className="flex min-h-[40px] flex-col gap-1" data-testid="premium-price">
+    <div className="flex h-10 flex-col gap-1 overflow-visible" data-testid="premium-price">
       <div className="flex items-baseline gap-1.5">
         <span className="font-display text-[40px] leading-none font-bold tracking-[-0.02em]">
           {short}

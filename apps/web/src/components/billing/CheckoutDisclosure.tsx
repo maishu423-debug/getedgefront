@@ -1,18 +1,26 @@
 "use client";
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 
-import { useNow } from "@/lib/hooks";
 import { renewalDisclosure, type DisclosurePrice } from "@/lib/billing/disclosure";
 import { TRIAL_DAYS } from "@/lib/billing/entitlement";
 
 /**
  * The renewal terms, in full and visible, right next to a button that starts Stripe Checkout
  * (ROSCA / Florida automatic renewal). The charge date is computed in the viewer's browser for
- * their time zone, so it is rendered after mount (a same-size line until then: no layout shift).
+ * their time zone. In the browser it is there from the first render (no line that re-wraps after
+ * paint, which moved the button on phones); the server, which can't know the zone, leaves it out.
  */
+const subscribeMinute = (onChange: () => void) => {
+  const id = setInterval(onChange, 60_000);
+  return () => clearInterval(id);
+};
+const minuteNow = () => Math.floor(Date.now() / 60_000) * 60_000; // stable between reads
+const serverNow = () => null;
+
 export function CheckoutDisclosure({ price, trial }: { price: DisclosurePrice | null; trial: boolean }) {
-  const now = useNow(60_000);
+  const now = useSyncExternalStore(subscribeMinute, minuteNow, serverNow);
   if (!price) {
     return (
       <p className="text-[13px] text-text-2" data-testid="renewal-disclosure">
