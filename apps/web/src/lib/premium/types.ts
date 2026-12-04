@@ -95,7 +95,7 @@ export interface MapStation {
   tz: string;
   lat: number | null;
   lon: number | null;
-  venues: ("kalshi" | "polymarket" | "robinhood")[];
+  venues: ("kalshi" | "polymarket" | "polymarket_us" | "robinhood")[];
   status: DataStatus;
   in_feed: boolean;
   hf_latest: HfReading | null;

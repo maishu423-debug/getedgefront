@@ -77,7 +77,7 @@ function station(over: Partial<MapStation>): MapStation {
 describe("station values and list (B5)", () => {
   it("the accessible text names the value, unrounded value, time and venues", () => {
     expect(accessibleLabel(station({}), "high")).toBe(
-      "KDFW, Dallas/Fort Worth, high so far 63 °F (62.6 °F unrounded) at 2:50 PM, Kalshi and Polymarket",
+      "KDFW, Dallas/Fort Worth, high so far 63 °F (62.6 °F unrounded) at 2:50 PM, Kalshi and Polymarket (intl)",
     );
   });
   it("delayed 5-minute data stays 5-minute, marked stale; no 5-minute data → METAR", () => {
@@ -99,6 +99,7 @@ describe("station values and list (B5)", () => {
     const c = station({ station_id: "KCCC", hf_so_far: { ...station({}).hf_so_far, high: { value_c: 20, precision: "whole_c", observed_at: at, temp: temp(20, at) } } }); // prettier-ignore
     expect(visibleFor(a, "kalshi")).toBe(false);
     expect(visibleFor(a, "all")).toBe(true);
+    expect(visibleFor(station({ venues: ["polymarket_us"] }), "polymarket")).toBe(true);
     expect(sortStations([a, b, c], "high", "value").map((s) => s.station_id)).toEqual([
       "KCCC",
       "KAAA",

@@ -6,6 +6,7 @@
 import type { MapStation } from "@/lib/premium/types";
 import { fmtFExact, type TempValue } from "@/lib/temp";
 import { formatLocalTime } from "@/lib/time";
+import { VENUE_LABEL, venueMatches } from "@/lib/venues";
 
 export type Metric = "now" | "high" | "low";
 export type VenueKey = "all" | "kalshi" | "polymarket" | "robinhood";
@@ -16,7 +17,7 @@ export const METRIC_LABEL: Record<Metric, string> = {
   low: "low so far",
 };
 
-export const VENUE_NAME = { kalshi: "Kalshi", polymarket: "Polymarket", robinhood: "Robinhood" };
+export const VENUE_NAME = VENUE_LABEL;
 
 export interface StationValue {
   temp: TempValue | null;
@@ -59,7 +60,7 @@ export function accessibleLabel(st: MapStation, metric: Metric): string {
 }
 
 export function visibleFor(st: MapStation, venue: VenueKey): boolean {
-  return venue === "all" || st.venues.includes(venue);
+  return venue === "all" || st.venues.some((v) => venueMatches(v, venue));
 }
 
 /** List order: by value (highest first; no value last) or by station id. */

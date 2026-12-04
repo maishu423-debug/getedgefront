@@ -11,23 +11,21 @@ import type { MapResponse, MapStation } from "@/lib/premium/types";
 import { fmtFExact, spokenTemp, type TempValue } from "@/lib/temp";
 import { formatLocalTime, formatLocalWithZone, formatZulu } from "@/lib/time";
 import type { BoardRow, StationsResponse, Venue } from "@/lib/types";
+import { VENUE_LABEL, VENUE_ORDER, venueMatches, venueTagTitle } from "@/lib/venues";
 
 import { RelativeAge } from "./RelativeAge";
 
-export const VENUE_LABEL: Record<Venue, string> = {
-  kalshi: "Kalshi",
-  polymarket: "Polymarket",
-  robinhood: "Robinhood",
-};
 const VENUES: (Venue | "all")[] = ["all", "kalshi", "polymarket", "robinhood"];
 
-export function VenueTags({ venues }: { venues: BoardRow["venues"] }) {
-  const names = [...new Set(venues.map((v) => v.venue))];
+export function VenueTags({ venues, city }: { venues: BoardRow["venues"]; city: string }) {
+  const have = new Set(venues.map((v) => v.venue));
+  const names = VENUE_ORDER.filter((v) => have.has(v));
   return (
     <span className="flex flex-wrap gap-1">
       {names.map((v) => (
         <span
           key={v}
+          title={venueTagTitle(v, city)}
           className="inline-block rounded-[5px] border border-border bg-[#EEF1EE] px-[7px] py-[2px] text-[11px] font-medium text-[#3A4644]"
         >
           {VENUE_LABEL[v]}
@@ -143,7 +141,7 @@ function Row({ r, hf }: { r: BoardRow; hf?: MapStation }) {
         </Link>
       </td>
       <td className="px-2.5 py-2.5">
-        <VenueTags venues={r.venues} />
+        <VenueTags venues={r.venues} city={r.city} />
       </td>
       <td className="px-2.5 py-2.5 text-right font-mono text-[15px]">
         {five ? (
@@ -296,7 +294,7 @@ export function Board({ initial }: { initial: StationsResponse }) {
   };
 
   const rows = data.stations.filter(
-    (r) => venue === "all" || r.venues.some((v) => v.venue === venue),
+    (r) => venue === "all" || r.venues.some((v) => venueMatches(v.venue, venue)),
   );
   const groups: BoardRow[][] =
     sort === "az"

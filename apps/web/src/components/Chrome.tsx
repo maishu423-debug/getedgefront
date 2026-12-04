@@ -120,7 +120,7 @@ export function Footer({ ecmwf = false, iem = false }: { ecmwf?: boolean; iem?: 
             which markets use a station.
           </span>
           <span className="text-xs">
-            Venue labels are being verified against each market&apos;s rules.
+            Venue labels checked against each market&apos;s published rules on Dec 4, 2026.
           </span>
         </div>
         <div className="flex flex-col gap-1.5">

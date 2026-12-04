@@ -101,3 +101,9 @@ const nCount = Object.values(nearby.stations).reduce((a, r) => a + r.length, 0);
 console.log(
   `gen-stations: ${nCount} neighbours (${nearby.approved ? "approved" : "not approved yet"}) → src/generated/nearby.json`,
 );
+
+// v3 Phase 12 D: the venue mapping (written by tools/write_venues.py) for the station venue view.
+const venuesOut = resolve(here, "../src/generated/venues.json");
+const venues = JSON.parse(readFileSync(resolve(here, "../../../data/venues.json"), "utf8"));
+writeFileSync(venuesOut, JSON.stringify({ source: "data/venues.json", ...venues }, null, 2) + "\n");
+console.log(`gen-stations: ${venues.cities.length} cities' venues → src/generated/venues.json`);

@@ -3,7 +3,7 @@ import type { TempValue } from "./temp";
 /** API response types, hand-kept to match services/api/src/edgefront_api/schemas.py. */
 
 export type DataStatus = "ok" | "no_data" | "stale";
-export type Venue = "kalshi" | "polymarket" | "robinhood";
+export type Venue = "kalshi" | "polymarket" | "polymarket_us" | "robinhood";
 export type ReportType = "METAR" | "SPECI";
 
 export interface ApiHealth {

@@ -510,3 +510,69 @@ test.describe("Nearby stations (v3 Phase 12)", () => {
     }); // prettier-ignore
   }
 });
+
+test.describe("venue view (v3 Phase 12 D)", () => {
+  const box = (page: Page) => page.getByTestId("settlement-box");
+  const opt = (page: Page, name: string) =>
+    page
+      .getByTestId("venue-view")
+      .getByRole("radio", { name: new RegExp(`^${name.replace(/[()]/g, "\$&")}`) });
+
+  test("New York (KNYC): Kalshi by default, Polymarket (intl) points to KLGA, choice remembered", async ({ page }) => {
+    await page.goto("/station/KNYC");
+    const view = page.getByTestId("venue-view");
+    await view.scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeChecked();
+    await expect(box(page)).toContainText("Kalshi settles on The Weather Company (NWS climate report location)");
+    await expect(box(page).getByTestId("venue-rule")).toContainText("Central Park (CLINYC)");
+    await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
+    await expect(box(page)).toContainText("METAR only. 5-minute peaks are Premium.");
+    await expect(opt(page, "Polymarket \(intl\)")).toBeDisabled();
+    await expect(view.getByRole("link", { name: "Polymarket (intl): go to KLGA" })).toHaveAttribute("href", "/station/KLGA");
+    await opt(page, "Polymarket US").check({ force: true });
+    await expect(box(page)).toContainText("Polymarket US settles on NWS Daily Climate Report (CLI)");
+    await page.reload();
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Polymarket US")).toBeChecked();
+    await expect(page.locator("body")).not.toContainText(/will settle at/i);
+    await axe(page, "venue view");
+  }); // prettier-ignore
+
+  test("Chicago (KORD): Polymarket (intl) shows station and source, no number", async ({ page }) => {
+    await page.goto("/station/KORD");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeDisabled();
+    await expect(page.getByTestId("venue-view").getByRole("link", { name: "Kalshi: go to KMDW" })).toBeVisible();
+    await expect(opt(page, "Polymarket \(intl\)")).toBeChecked();
+    await expect(box(page)).toContainText("Aviation Weather Center METAR");
+    await expect(box(page)).toContainText("No number shown until the rule is confirmed.");
+    await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
+  }); // prettier-ignore
+
+  test("Dallas: Robinhood on KDAL is the RTMA statement plus our nearest station, no number", async ({ page }) => {
+    await page.goto("/station/KDAL");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeDisabled();
+    await opt(page, "Robinhood").check({ force: true });
+    await expect(box(page)).toContainText(/Robinhood settles on NOAA RTMA at 32\.7795, -96\.8031 \(Dallas\); we don't have that data yet\./);
+    await expect(box(page)).toContainText(/Nearest station to Robinhood's Dallas point: KDAL, \d+\.\d km away \(not Robinhood's source\)/);
+    await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
+  }); // prettier-ignore
+
+  test("Denver (KBKF): every venue uses another station", async ({ page }) => {
+    await page.goto("/station/KBKF");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(box(page)).toContainText("No venue we track settles on KBKF");
+    await expect(opt(page, "Kalshi")).toBeDisabled();
+  }); // prettier-ignore
+
+  test("Premium (KDFW): our reading includes the 5-minute peaks", async ({ page }, info) => {
+    await userIn(page, info, "trialing");
+    await page.goto("/station/KDFW");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeChecked();
+    await expect(box(page)).toContainText("Highest/lowest of the METAR and 5-minute readings.");
+    await expect(box(page).getByTestId("our-high")).toContainText(/\d+ °F/);
+    await expect(box(page).getByTestId("our-low")).toContainText(/\d+ °F/);
+  }); // prettier-ignore
+});

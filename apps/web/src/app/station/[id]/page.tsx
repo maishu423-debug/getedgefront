@@ -11,6 +11,7 @@ import { MetarReports } from "@/components/station/MetarReports";
 import { ModelGuidance } from "@/components/station/ModelGuidance";
 import { ObservedChart } from "@/components/station/ObservedChart";
 import { StationNow } from "@/components/station/StationNow";
+import { VenueView } from "@/components/station/VenueView";
 import { StationSearch } from "@/components/StationSearch";
 import { NoData, Skeleton, UpstreamDown } from "@/components/states";
 import {
@@ -27,6 +28,7 @@ import registry from "@/generated/stations.json";
 import { apiInternalUrl } from "@/lib/api";
 import { pageMeta } from "@/lib/site";
 import { formatLocalWithZone } from "@/lib/time";
+import { VENUE_LABEL, VENUE_ORDER } from "@/lib/venues";
 import type { StationMeta } from "@/lib/types";
 
 const ID = /^K[A-Z0-9]{3}$/;
@@ -127,9 +129,9 @@ function Title({ st }: { st: StationMeta }) {
       {st.venues.length ? (
         <p className="text-[12.5px] text-muted-2">
           Used by:{" "}
-          {[...new Set(st.venues.map((v) => v.venue[0]!.toUpperCase() + v.venue.slice(1)))].join(
-            ", ",
-          )}{" "}
+          {VENUE_ORDER.filter((v) => st.venues.some((x) => x.venue === v))
+            .map((v) => VENUE_LABEL[v])
+            .join(", ")}{" "}
           {st.venues_verified
             ? ""
             : "· venue labels are being verified against each market's rules"}
@@ -192,6 +194,7 @@ async function StationContent({ params }: { params: PageProps<"/station/[id]">["
         <ForecastCard fc={fc.ok ? fc.data : null} tz={st.tz} failed={!fc.ok} />
       </div>
 
+      <VenueView stationId={sid} city={st.city} tz={st.tz} initial={cur.ok ? cur.data : null} />
       <NearbyStations stationId={sid} />
       <Suspense fallback={<Skeleton className="h-[260px]" label="Loading daily summaries" />}>
         <DailySection sid={sid} />
