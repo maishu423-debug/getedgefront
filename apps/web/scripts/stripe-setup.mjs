@@ -1,12 +1,16 @@
-// Creates or verifies EdgeFront's Stripe setup (v2 Phase 8). Safe to run again: it finds what
-// already exists and only creates or updates what's missing. TEST MODE ONLY until Phase 11.
+// Creates or verifies EdgeFront's Stripe setup (v2 Phase 8; live mode Phase 11). Safe to run again:
+// it finds what already exists and only creates or updates what's missing.
 //
-//   STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs \
-//     [--webhook-url https://getedgefront.com/api/stripe/webhook] [--site https://getedgefront.com]
-//     [--tax-code txcd_10000000]
+//   test: STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs [options]
+//   live: STRIPE_SECRET_KEY=sk_live_... node scripts/stripe-setup.mjs --live [options]
+//   options: [--webhook-url https://getedgefront.com/api/stripe/webhook]
+//            [--site https://getedgefront.com] [--tax-code txcd_10000000]
 //
-// Prints the values to put in Railway (web): STRIPE_PRICE_ID, STRIPE_PORTAL_CONFIGURATION_ID and,
-// only when the webhook endpoint is created, STRIPE_WEBHOOK_SECRET (Stripe shows it once).
+// Creates or checks: product + price ($20.00 USD monthly, tax-exclusive), Customer Portal
+// configuration, webhook endpoint, the Managed Payments payment-method configurations (cards,
+// Apple Pay, Google Pay and Link only), and reports the account's public details.
+// Prints only IDs and settings, never a secret: the webhook signing secret is revealed in the
+// Dashboard (Developers → Webhooks → the endpoint → Signing secret → Reveal).
 import { readFileSync } from "node:fs";
 
 import Stripe from "stripe";
@@ -30,12 +34,17 @@ const arg = (name) => {
   return i > 0 ? process.argv[i + 1] : undefined;
 };
 const key = process.env.STRIPE_SECRET_KEY ?? "";
-if (!key.startsWith("sk_test_") && !key.startsWith("rk_test_")) {
+const LIVE = process.argv.includes("--live");
+const mode = LIVE ? "live" : "test";
+if (!new RegExp(`^(sk|rk)_${mode}_`).test(key)) {
   console.error(
-    "Set STRIPE_SECRET_KEY to a TEST-mode key (sk_test_… or rk_test_…). Live mode is Phase 11.",
+    LIVE
+      ? "--live needs STRIPE_SECRET_KEY set to a LIVE key (sk_live_… or rk_live_…) for this command."
+      : "Set STRIPE_SECRET_KEY to a TEST key (sk_test_… or rk_test_…), or pass --live with a live key.",
   );
   process.exit(2);
 }
+console.log(`Stripe ${mode.toUpperCase()} mode`);
 const site = (arg("site") ?? "https://getedgefront.com").replace(/\/+$/, "");
 const webhookUrl = arg("webhook-url");
 const stripe = new Stripe(key, { apiVersion: API_VERSION, appInfo: { name: "EdgeFront setup" } });
@@ -77,9 +86,14 @@ if (product) {
 const prices = await stripe.prices.list({ lookup_keys: [LOOKUP_KEY], active: true, limit: 1 });
 let price = prices.data[0];
 if (price) {
-  const ok = price.currency === "usd" && price.recurring?.interval === "month";
+  // Prices can't be edited in Stripe; a wrong one is reported, never silently replaced.
+  const ok =
+    price.currency === "usd" &&
+    price.recurring?.interval === "month" &&
+    price.unit_amount === AMOUNT &&
+    price.tax_behavior === "exclusive";
   console.log(
-    `✓ price ${price.id} ${price.unit_amount / 100} ${price.currency}/${price.recurring?.interval}${ok ? "" : "  ⚠ not USD monthly"}`,
+    `✓ price ${price.id} ${price.unit_amount / 100} ${price.currency}/${price.recurring?.interval} tax ${price.tax_behavior}${ok ? "" : "  ⚠ expected 20.00 usd/month, tax exclusive"}`,
   );
 } else {
   price = await stripe.prices.create({
@@ -138,8 +152,9 @@ if (webhookUrl) {
     console.log(
       `✓ webhook ${existing.id} → ${webhookUrl} (events updated, API ${existing.api_version})`,
     );
-    console.log("  Its signing secret was shown when it was created; Stripe can't show it again.");
-    console.log("  Lost it? Dashboard → Developers → Webhooks → the endpoint → Roll secret.");
+    console.log(
+      "  Signing secret: Dashboard → Developers → Webhooks → this endpoint → Signing secret → Reveal",
+    );
   } else {
     const created = await stripe.webhookEndpoints.create({
       url: webhookUrl,
@@ -148,10 +163,71 @@ if (webhookUrl) {
       description: "EdgeFront web (billing mirror)",
     });
     console.log(`+ created webhook ${created.id} → ${webhookUrl}`);
-    out.push(`STRIPE_WEBHOOK_SECRET=${created.secret}   # shown only now: put it in Railway`);
+    console.log(
+      "  Signing secret: Dashboard → Developers → Webhooks → this endpoint → Signing secret → Reveal",
+    );
   }
 }
 
-console.log("\nPut these in Railway → web → Variables (test mode):");
+// 5. Payment methods (owner): cards, Apple Pay, Google Pay and Link only, in every Managed
+// Payments configuration; everything else off. Methods Stripe doesn't let us change are listed.
+const KEEP = new Set(["card", "apple_pay", "google_pay", "link"]);
+const pmcs = await stripe.paymentMethodConfigurations.list({ limit: 100 });
+const managed = pmcs.data.filter((c) =>
+  (c.name ?? "").startsWith("Managed Payments Configuration"),
+);
+if (!managed.length) console.log("⚠ no Managed Payments payment-method configurations found");
+const methodsOf = (c) =>
+  Object.entries(c).filter(([, v]) => v && typeof v === "object" && "display_preference" in v);
+for (const c of managed) {
+  const off = [];
+  const locked = [];
+  for (const [m, v] of methodsOf(c).filter(([m, v]) => !KEEP.has(m) && v.available)) {
+    if (!v.display_preference?.overridable) {
+      locked.push(m);
+      continue;
+    }
+    await stripe.paymentMethodConfigurations.update(c.id, {
+      [m]: { display_preference: { preference: "off" } },
+    });
+    off.push(m);
+  }
+  const after = await stripe.paymentMethodConfigurations.retrieve(c.id);
+  const on = methodsOf(after)
+    .filter(([, v]) => v.available)
+    .map(([m]) => m);
+  console.log(`✓ ${c.name} (${c.id}): on = ${on.join(", ") || "none"}`);
+  console.log(`  turned off now: ${off.join(", ") || "nothing (already off)"}`);
+  if (locked.length)
+    console.log(`  ⚠ can't be changed by API (set by Stripe): ${locked.join(", ")}`);
+}
+
+// 6. Account details customers see (statement, receipts, Checkout). Stripe doesn't let an account
+// edit its own public details through the API: anything missing goes in the owner's guide.
+const acct = await stripe.accounts.retrieve();
+const bp = acct.business_profile ?? {};
+const checks = [
+  ["statement descriptor", acct.settings?.payments?.statement_descriptor, null],
+  ["support email", bp.support_email, null],
+  ["support URL", bp.support_url, `${site}/refund`],
+  ["website", bp.url, site],
+];
+for (const [label, value, want] of checks) {
+  const norm = (v) =>
+    String(v)
+      .replace(/^https?:\/\//, "")
+      .replace(/\/+$/, "");
+  const ok = Boolean(value) && (!want || norm(value) === norm(want));
+  const hint = ok || !want ? "" : `  (expected ${want})`;
+  console.log(`${ok ? "✓" : "⚠"} ${label}: ${value || "not set"}${hint}`);
+}
+console.log(
+  `• privacy and terms URLs: Dashboard → Settings → Public details (expected ${site}/privacy and ${site}/terms)`,
+);
+
+console.log(`\nPut these in Railway → web → Variables (${mode} mode):`);
 for (const line of out) console.log(`  ${line}`);
-console.log("  STRIPE_SECRET_KEY=<your sk_test_ key>   STRIPE_TAX_ENABLED=false");
+console.log(`  STRIPE_MODE=${mode}`);
+console.log(
+  `  STRIPE_SECRET_KEY=<your ${mode} key>   STRIPE_WEBHOOK_SECRET=<revealed in the Dashboard>`,
+);

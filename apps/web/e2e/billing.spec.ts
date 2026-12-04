@@ -178,11 +178,11 @@ test.describe("billing", () => {
     // the test web server allow-lists @example.org only (BILLING_TEST_ALLOWLIST)
     const email = `outsider-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.net`;
     await page.goto("/pricing");
-    await expect(page.getByText("Premium is coming soon")).toBeVisible(); // signed out
+    await expect(page.getByText("Subscriptions aren't available right now")).toBeVisible(); // signed out
     await signUp(page, "Outsider", email);
     await verify(page, email);
     await page.goto("/pricing");
-    await expect(page.getByText("Premium is coming soon")).toBeVisible();
+    await expect(page.getByText("Subscriptions aren't available right now")).toBeVisible();
     await expect(page.getByRole("button", { name: "Start 7-day free trial" })).toHaveCount(0);
     const res = await page.request.post("/api/billing/checkout", {
       data: { clickId: "abcdefgh12" },
@@ -191,7 +191,9 @@ test.describe("billing", () => {
     expect(res.status()).toBe(403);
     expect(await res.json()).toEqual({ code: "not_available" });
     await page.goto("/account");
-    await expect(page.locator("[data-billing-state]")).toContainText("Premium is coming soon");
+    await expect(page.locator("[data-billing-state]")).toContainText(
+      "Subscriptions aren't available right now",
+    );
   });
 
   test("billing endpoints refuse bad requests", async ({ request }) => {

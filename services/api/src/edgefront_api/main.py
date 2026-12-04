@@ -90,6 +90,14 @@ def status(session: SessionDep, now: NowDep, cfg: CfgDep) -> s.StatusResponse:
     return services.status(session, now, cfg)
 
 
+@router.get("/status/hf-coverage", response_model=s.HfCoverageResponse)
+def hf_coverage(
+    session: SessionDep, now: NowDep, hours: Annotated[int, Query(ge=1, le=72)] = 48
+) -> s.HfCoverageResponse:
+    """Phase 11 B6: how complete the 5-minute data was, per station (no readings)."""
+    return services.hf_coverage(session, now, hours)
+
+
 @router.get("/stations", response_model=s.StationsResponse)
 def stations(
     session: SessionDep,

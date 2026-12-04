@@ -7,12 +7,13 @@ import { PremiumPrice } from "@/components/billing/PremiumPrice";
 import { PremiumCta } from "@/components/billing/PremiumCta";
 import { TRIAL_REMINDER_DAYS } from "@/lib/billing/entitlement";
 import { COVERAGE } from "@/lib/coverage";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Pricing",
   description: `EdgeFront Free and Premium. Free needs no account; Premium adds ${COVERAGE.sentence.replace("5-minute data", "5-minute ASOS data")} and a live station map, with a 7-day free trial.`,
-  alternates: { canonical: "/pricing" },
-};
+  path: "/pricing",
+});
 
 const ROWS: [string, string, string][] = [
   ["Hourly METAR + SPECI (raw and decoded)", "yes", "yes"],

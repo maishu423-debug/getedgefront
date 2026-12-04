@@ -17,6 +17,8 @@ from edgefront_worker.heartbeat import heartbeat
 from edgefront_worker.jobs import (
     HfmetarJob,
     ProductJobs,
+    WatchdogJob,
+    alert_mailer,
     metar_job,
     native_unit_job,
     retention_job,
@@ -76,6 +78,17 @@ def build_scheduler() -> BlockingScheduler:
     )
     products = ProductJobs()
     start = utcnow()
+    mailer = alert_mailer()  # None without RESEND_API_KEY / ALERT_EMAIL / EMAIL_FROM
+    if mailer is not None:
+        scheduler.add_job(
+            WatchdogJob(mailer),
+            "interval",
+            minutes=5,
+            args=[factory],
+            id="watchdog",
+            next_run_time=start + timedelta(minutes=10),  # let every source run once first
+            misfire_grace_time=120,
+        )
     for job_id, fn, seconds, jitter, delay in [
         ("cli", products.cli, settings.cli_poll_seconds, 60, 20),
         ("dsm", products.dsm, settings.dsm_poll_seconds, 90, 40),
@@ -95,7 +108,7 @@ def build_scheduler() -> BlockingScheduler:
         )
     if settings.hf_ingest_enabled:
         try:
-            hf = HfmetarJob()
+            hf = HfmetarJob(mailer)
         except ValueError as exc:  # missing token / non-HTTPS URL: refuse, keep the rest running
             log.error("hfmetar job not started", extra={"source": "hfmetar", "error": str(exc)})
         else:

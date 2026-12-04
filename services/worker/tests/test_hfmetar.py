@@ -81,7 +81,7 @@ def seeded(session_factory: sessionmaker[Session]) -> sessionmaker[Session]:
     return session_factory
 
 
-def _ingest(ldm: FakeLdm, now: datetime = NOW, **kw: int) -> HfmetarIngest:
+def _ingest(ldm: FakeLdm, now: datetime = NOW, **kw: Any) -> HfmetarIngest:
     client = httpx.Client(transport=httpx.MockTransport(ldm))
     return HfmetarIngest(client, BASE, "test-token", now=lambda: now, sleep=lambda _s: None, **kw)
 

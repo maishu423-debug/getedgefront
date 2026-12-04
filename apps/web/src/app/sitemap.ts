@@ -1,21 +1,29 @@
 import type { MetadataRoute } from "next";
-import { connection } from "next/server";
 
-import { getStations } from "@/lib/api";
+import registry from "@/generated/stations.json";
 import { SITE_URL } from "@/lib/site";
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  await connection(); // request time only: the station list comes from the API, never the build
-  const res = await getStations();
-  const stations = res.ok ? res.data.stations.map((s) => s.id) : [];
+/** Every public page (Phase 11 B7). Stations come from the registry (data/stations.yaml, copied at
+ * build time), so the sitemap never depends on the API being up. */
+export default function sitemap(): MetadataRoute.Sitemap {
+  const page = (
+    path: string,
+    changeFrequency: "always" | "daily" | "monthly",
+    priority: number,
+  ) => ({
+    url: `${SITE_URL}${path}`,
+    changeFrequency,
+    priority,
+  });
   return [
-    { url: `${SITE_URL}/`, changeFrequency: "always", priority: 1 },
-    ...stations.map((id) => ({
-      url: `${SITE_URL}/station/${id}`,
-      changeFrequency: "always" as const,
-      priority: 0.8,
-    })),
-    { url: `${SITE_URL}/sources`, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/pricing`, changeFrequency: "monthly", priority: 0.3 },
+    page("/", "always", 1),
+    ...registry.stations.map((s) => page(`/station/${s.id}`, "always", 0.8)),
+    page("/map", "monthly", 0.5),
+    page("/pricing", "monthly", 0.5),
+    page("/sources", "monthly", 0.4),
+    page("/status", "always", 0.3),
+    page("/terms", "monthly", 0.2),
+    page("/privacy", "monthly", 0.2),
+    page("/refund", "monthly", 0.2),
   ];
 }

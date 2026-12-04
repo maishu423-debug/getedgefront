@@ -1,8 +1,8 @@
 # Billing: Stripe setup (v2 Phase 8) — TEST MODE ONLY
 
-What you (the owner) set up so Premium subscriptions work. Everything here is **test mode**
-until Phase 11: production also runs with test keys, so nobody can pay real money yet. The
-server refuses `sk_live_` keys unless `STRIPE_ALLOW_LIVE=true` (set only in Phase 11).
+What you (the owner) set up so Premium subscriptions work, in **test mode**. Switching to live
+mode is [launch/stripe-live.md](launch/stripe-live.md) (Phase 11). The server only starts when
+`STRIPE_MODE` (`test`, the default, or `live`) matches the key's mode.
 
 **While in test mode only emails in `BILLING_TEST_ALLOWLIST` can start Checkout;** everyone else
 sees "Premium is coming soon". The list stops applying with a live key.
@@ -135,7 +135,7 @@ Make sure the Dashboard shows **Test mode** (toggle at the top) for every step.
    | `STRIPE_MANAGED_PAYMENTS` | `true` (step 5; also the default) | |
    | `BILLING_TEST_ALLOWLIST` | the emails allowed to subscribe while in test mode, e.g. `you@yourdomain.com` (comma-separated; `@domain` allows a whole domain; empty = nobody) | |
 
-   Never set `STRIPE_ALLOW_LIVE` or `E2E_FAKE_STRIPE_URL` on Railway (the server refuses the fake
+   Never set `E2E_FAKE_STRIPE_URL` on Railway (the server refuses the fake
    on Railway).
 
 **Changing the price later:** create a new price on the product in Stripe and set

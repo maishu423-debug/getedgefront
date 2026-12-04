@@ -328,6 +328,33 @@ class HfStatusOut(BaseModel):
     rounding_check: HfRoundingCheckOut
 
 
+class HfGapOut(BaseModel):
+    start: datetime
+    end: datetime
+    minutes: float
+    open: bool
+
+
+class HfStationCoverageOut(BaseModel):
+    station_id: str
+    expected: int = Field(description="5-minute slots in the window")
+    readings: int
+    coverage_pct: float
+    gaps: list[HfGapOut] = Field(description="Gaps longer than gap_minutes")
+    delay_p50_s: float | None = Field(description="Observation -> stored in EdgeFront")
+    delay_p95_s: float | None
+
+
+class HfCoverageResponse(BaseModel):
+    """Phase 11 B6: 5-minute data coverage per station (metadata only, no readings)."""
+
+    generated_at: datetime
+    window_hours: int
+    gap_minutes: int
+    stations: list[HfStationCoverageOut]
+    not_in_feed: list[str]
+
+
 class StatusResponse(BaseModel):
     generated_at: datetime
     sources: list[SourceStatus]

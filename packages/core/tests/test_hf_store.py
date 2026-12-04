@@ -216,3 +216,31 @@ def test_rounding_check_pairs_same_minute(session_factory: sessionmaker[Session]
             "station": "KLAX", "observed_at": at.isoformat(), "hf_c": 18, "metar_c": "17.2",
             "station_f": 63, "expected_c": 17,
         }]  # fmt: skip
+
+
+def test_coverage_report_counts_slots_and_finds_gaps(
+    session_factory: sessionmaker[Session],
+) -> None:
+    """Phase 11 B6: readings vs 5-minute slots, gaps over 15 min, the newest 30 min allowed."""
+    from edgefront_core.hf_store import coverage_report
+
+    with session_scope(session_factory) as s:
+        seed(s, load_registry())
+    now = z(12)
+    # 2 h window (24 slots): every 5 min from 10:05 to 11:30, except 10:40-10:55 (a 20-min gap)
+    times = [z(10, 5) + timedelta(minutes=5 * i) for i in range(18)]
+    times = [t for t in times if not (z(10, 40) < t < z(11, 0))]
+    kw: dict[str, Any] = {"source_file": "f.gz", "file_modified_at": now, "fetched_at": now}
+    with session_scope(session_factory) as s:
+        upsert_readings(s, [r(t, 20) for t in times], now=now, **kw)
+    with session_scope(session_factory) as s:
+        rep = coverage_report(s, now, ["KDFW", "KATL"], hours=2)
+    dfw, atl = rep
+    assert dfw.expected == 24
+    assert dfw.readings == len(times) == 15
+    assert [(g.start, g.end, g.open) for g in dfw.gaps] == [(z(10, 40), z(11, 0), False)]
+    # last reading 11:30, now 12:00: inside the 30-min arrival allowance → not a gap yet
+    assert atl.readings == 0
+    assert len(atl.gaps) == 1
+    assert atl.gaps[0].open
+    assert atl.gaps[0].minutes == 120

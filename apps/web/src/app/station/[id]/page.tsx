@@ -24,7 +24,7 @@ import {
 } from "@/lib/api";
 import registry from "@/generated/stations.json";
 import { apiInternalUrl } from "@/lib/api";
-import { SITE_URL } from "@/lib/site";
+import { pageMeta } from "@/lib/site";
 import { formatLocalWithZone } from "@/lib/time";
 import type { StationMeta } from "@/lib/types";
 
@@ -40,13 +40,7 @@ export async function generateMetadata({ params }: PageProps<"/station/[id]">): 
   const st = res.data.station;
   const title = `${st.id} ${st.name} — live METAR, daily high, NWS forecast`;
   const description = `Observed temperature, today's high so far, NWS daily climate report and ASOS daily summary, and the NWS forecast for ${st.id} (${st.name}), each with its source and time stamp.`;
-  const url = `${SITE_URL}/station/${st.id}`;
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: { title: `${title} | EdgeFront`, description, url, type: "website" },
-  };
+  return pageMeta({ title, description, path: `/station/${st.id}`, defaultImage: false });
 }
 
 /** Every registry station is prerendered. API first (2 s); if the build can't reach it, the

@@ -3,13 +3,14 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/Chrome";
 import { COVERAGE } from "@/lib/coverage";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Sources",
   description:
     "Where EdgeFront's data comes from, with each source's licence and credit, and how observed time, the climate day and “high so far” are defined.",
-  alternates: { canonical: "/sources" },
-};
+  path: "/sources",
+});
 
 /** One compact card per source (v2-polish): what we use it for, the credit, one link. Live
  * status is on /status; schedules and decoding details are not repeated here. */

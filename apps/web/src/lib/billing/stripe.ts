@@ -2,6 +2,8 @@ import "server-only";
 
 import Stripe from "stripe";
 
+import { stripeMode, stripeModeProblem, type StripeMode } from "./mode";
+
 /**
  * Stripe client (v2 Phase 8). The API version is pinned here (stripe-node 23.2.0 ships with the
  * same version), so a Stripe account default change can't alter what we receive.
@@ -16,12 +18,13 @@ export interface BillingConfig {
   /** Stripe Managed Payments: Stripe (Link) is the merchant of record and handles tax. On. */
   managedPayments: boolean;
   portalConfigurationId: string | null;
+  mode: StripeMode;
 }
 
 /**
  * Billing settings from the environment, or null when billing isn't configured (the site then
- * behaves as before: no checkout, everyone Free). Live keys are refused until the owner allows
- * them (Phase 11): production runs on Stripe test mode, so nobody can pay real money yet.
+ * behaves as before: no checkout, everyone Free). The key must match STRIPE_MODE (Phase 11, see
+ * mode.ts); the startup check already refused a mismatch, this is the second line of defence.
  */
 export function billingConfig(
   env: Record<string, string | undefined> = process.env,
@@ -29,12 +32,8 @@ export function billingConfig(
   const secretKey = env.STRIPE_SECRET_KEY ?? "";
   const priceId = env.STRIPE_PRICE_ID ?? "";
   if (!secretKey || !priceId) return null;
-  // secret (sk_) and restricted (rk_) live keys alike
-  if (/^(sk|rk)_live_/.test(secretKey) && env.STRIPE_ALLOW_LIVE !== "true") {
-    throw new Error(
-      "Live Stripe keys are not allowed yet (set STRIPE_ALLOW_LIVE=true in Phase 11)",
-    );
-  }
+  const problem = stripeModeProblem(env);
+  if (problem) throw new Error(`Stripe misconfigured: ${problem}`);
   return {
     secretKey,
     webhookSecret: env.STRIPE_WEBHOOK_SECRET ?? "",
@@ -43,6 +42,7 @@ export function billingConfig(
     // Owner decision (2026-11-27): Stripe/Link is the merchant of record. "false" opts out.
     managedPayments: env.STRIPE_MANAGED_PAYMENTS !== "false",
     portalConfigurationId: env.STRIPE_PORTAL_CONFIGURATION_ID || null,
+    mode: stripeMode(env),
   };
 }
 

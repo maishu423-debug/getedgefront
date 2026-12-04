@@ -69,7 +69,7 @@ test.describe("renewal disclosures", () => {
 
   test("pricing, signed out in Stripe test mode: no checkout, so no button and no terms yet", async ({ page }) => {
     await page.goto("/pricing");
-    await expect(page.getByText("Premium is coming soon")).toBeVisible();
+    await expect(page.getByText("Subscriptions aren't available right now")).toBeVisible();
     await expect(page.getByTestId("renewal-disclosure")).toHaveCount(0);
   }); // prettier-ignore
 

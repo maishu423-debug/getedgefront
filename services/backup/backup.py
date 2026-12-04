@@ -20,6 +20,7 @@ Environment (all secrets except the prefix/region):
                                AWS the region is then read from the endpoint)
   BACKUP_PREFIX                default "edgefront/"
   BACKUP_KEEP_DAILY / BACKUP_KEEP_WEEKLY   default 14 / 8
+  RESEND_API_KEY, ALERT_EMAIL, EMAIL_FROM  Phase 11: a failed run emails the operator (optional)
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -82,7 +84,48 @@ def prune(s3: Any, bucket: str, prefix: str, keep: int) -> list[str]:
     return doomed
 
 
+def alert_failure(summary: str, post: Any = None) -> bool:
+    """Phase 11 B4: one email to ALERT_EMAIL through Resend when a run fails (it runs once a night,
+    so no throttling is needed). Only a short summary: never the database URL or pg_dump output,
+    which can name hosts. Never raises; returns True if the email was accepted."""
+    key, to, sender = (os.environ.get(k) for k in ("RESEND_API_KEY", "ALERT_EMAIL", "EMAIL_FROM"))
+    if not (key and to and sender):
+        log("alert email off (RESEND_API_KEY, ALERT_EMAIL or EMAIL_FROM not set)", level="WARNING")
+        return False
+    body = json.dumps({
+        "from": sender, "to": [to], "subject": "[EdgeFront alert] Nightly database backup failed",
+        "text": f"The nightly backup did not complete: {summary}\n\nNothing new was stored in the "
+                f"bucket tonight; older backups are untouched. Check Railway → backup → the latest "
+                f"run's logs, then run it again (Run now).\n\nSent by the EdgeFront backup job.",
+    }).encode()  # fmt: skip
+    req = urllib.request.Request(
+        "https://api.resend.com/emails", data=body, method="POST",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                 "User-Agent": "EdgeFront-backup"},
+    )  # fmt: skip
+    try:
+        with (post or urllib.request.urlopen)(req, timeout=15) as r:
+            ok = bool(200 <= int(r.status) < 300)
+    except Exception as e:
+        log("alert email failed", level="ERROR", error=type(e).__name__)
+        return False
+    log("alert email sent" if ok else "alert email failed", level="WARNING" if ok else "ERROR")
+    return ok
+
+
 def main() -> int:
+    try:
+        return run()
+    except subprocess.CalledProcessError as e:
+        log("pg_dump failed", level="ERROR", returncode=e.returncode, stderr=e.stderr[-2000:])
+        alert_failure(f"pg_dump exited with code {e.returncode}.")
+    except Exception as e:
+        log("backup failed", level="ERROR", error=f"{type(e).__name__}: {e}")
+        alert_failure(f"{type(e).__name__} (see the logs for details).")
+    return 1
+
+
+def run() -> int:
     t0 = time.monotonic()
     now = datetime.now(UTC)
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
@@ -90,38 +133,31 @@ def main() -> int:
     bucket = os.environ["BACKUP_S3_BUCKET"]
     keep_daily = int(os.environ.get("BACKUP_KEEP_DAILY", "14"))
     keep_weekly = int(os.environ.get("BACKUP_KEEP_WEEKLY", "8"))
-    try:
-        with tempfile.TemporaryDirectory() as d:
-            dump = Path(d) / f"edgefront-{stamp}.dump"
-            t = time.monotonic()
-            pg_dump = shutil.which("pg_dump") or "/usr/bin/pg_dump"
-            subprocess.run(  # noqa: S603 - fixed argv, no shell
-                [pg_dump, "--format=custom", "--compress=9", "--no-owner", "--no-privileges",
-                 f"--file={dump}", f"--dbname={pg_url(os.environ['DATABASE_URL'])}"],
-                check=True, capture_output=True, text=True,
-            )  # fmt: skip
-            size = dump.stat().st_size
-            log("pg_dump done", bytes=size, seconds=round(time.monotonic() - t, 1))
-            s3 = s3_client()
-            t = time.monotonic()
-            daily_key = f"{prefix}daily/edgefront-{stamp}.dump"
-            s3.upload_file(str(dump), bucket, daily_key)
-            uploaded = [daily_key]
-            if now.weekday() == 6:  # Sunday (UTC)
-                weekly_key = f"{prefix}weekly/edgefront-{stamp}.dump"
-                s3.copy_object(Bucket=bucket, Key=weekly_key,
-                               CopySource={"Bucket": bucket, "Key": daily_key})  # fmt: skip
-                uploaded.append(weekly_key)
-            log("uploaded", keys=uploaded, seconds=round(time.monotonic() - t, 1))
-            gone = prune(s3, bucket, f"{prefix}daily/", keep_daily)
-            gone += prune(s3, bucket, f"{prefix}weekly/", keep_weekly)
-            log("pruned", deleted=gone)
-    except subprocess.CalledProcessError as e:
-        log("pg_dump failed", level="ERROR", returncode=e.returncode, stderr=e.stderr[-2000:])
-        return 1
-    except Exception as e:
-        log("backup failed", level="ERROR", error=f"{type(e).__name__}: {e}")
-        return 1
+    with tempfile.TemporaryDirectory() as d:
+        dump = Path(d) / f"edgefront-{stamp}.dump"
+        t = time.monotonic()
+        pg_dump = shutil.which("pg_dump") or "/usr/bin/pg_dump"
+        subprocess.run(  # noqa: S603 - fixed argv, no shell
+            [pg_dump, "--format=custom", "--compress=9", "--no-owner", "--no-privileges",
+             f"--file={dump}", f"--dbname={pg_url(os.environ['DATABASE_URL'])}"],
+            check=True, capture_output=True, text=True,
+        )  # fmt: skip
+        size = dump.stat().st_size
+        log("pg_dump done", bytes=size, seconds=round(time.monotonic() - t, 1))
+        s3 = s3_client()
+        t = time.monotonic()
+        daily_key = f"{prefix}daily/edgefront-{stamp}.dump"
+        s3.upload_file(str(dump), bucket, daily_key)
+        uploaded = [daily_key]
+        if now.weekday() == 6:  # Sunday (UTC)
+            weekly_key = f"{prefix}weekly/edgefront-{stamp}.dump"
+            s3.copy_object(Bucket=bucket, Key=weekly_key,
+                           CopySource={"Bucket": bucket, "Key": daily_key})  # fmt: skip
+            uploaded.append(weekly_key)
+        log("uploaded", keys=uploaded, seconds=round(time.monotonic() - t, 1))
+        gone = prune(s3, bucket, f"{prefix}daily/", keep_daily)
+        gone += prune(s3, bucket, f"{prefix}weekly/", keep_weekly)
+        log("pruned", deleted=gone)
     log("backup complete", seconds=round(time.monotonic() - t0, 1), bytes=size)
     return 0
 

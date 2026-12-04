@@ -78,3 +78,44 @@ def test_prune_keeps_the_newest() -> None:
     backup.prune(s3, "b", "edgefront/weekly/", 8)
     assert len([k for k in s3.keys if "/weekly/" in k]) == 8
     assert len([k for k in s3.keys if "/daily/" in k]) == 14
+
+
+class _Resp:
+    def __init__(self, status: int) -> None:
+        self.status = status
+
+    def __enter__(self) -> _Resp:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+
+def test_failed_backup_emails_the_operator_without_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    import json
+
+    sent: list[Any] = []
+
+    def post(req: Any, timeout: int) -> _Resp:
+        sent.append(req)
+        return _Resp(200)
+
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
+    assert backup.alert_failure("x", post=post) is False  # not configured: nothing sent
+    monkeypatch.setenv("RESEND_API_KEY", "re_test")
+    monkeypatch.setenv("ALERT_EMAIL", "ops@example.org")
+    monkeypatch.setenv("EMAIL_FROM", "EdgeFront <alerts@example.org>")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:SECRETPW@db.internal/railway")
+    assert backup.alert_failure("pg_dump exited with code 1.", post=post) is True
+    body = json.loads(sent[0].data)
+    assert body["to"] == ["ops@example.org"]
+    assert body["subject"] == "[EdgeFront alert] Nightly database backup failed"
+    assert "SECRETPW" not in sent[0].data.decode()
+
+
+def test_main_alerts_on_any_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[str] = []
+    monkeypatch.setattr(backup, "alert_failure", lambda summary, post=None: calls.append(summary))
+    monkeypatch.delenv("BACKUP_S3_BUCKET", raising=False)  # misconfigured: KeyError inside run()
+    assert backup.main() == 1
+    assert calls == ["KeyError (see the logs for details)."]

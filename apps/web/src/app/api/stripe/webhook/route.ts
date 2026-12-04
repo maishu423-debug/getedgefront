@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 
+import { operatorAlert } from "@/lib/alerts";
 import { getAuth, siteUrl } from "@/lib/auth/server";
 import { sendEmail } from "@/lib/auth/email";
 import * as T from "@/lib/auth/templates";
@@ -32,6 +33,10 @@ export async function POST(req: Request) {
     event = getStripe().webhooks.constructEvent(raw, signature, config.webhookSecret);
   } catch {
     logJson("warn", "stripe webhook rejected: bad signature", {});
+    await operatorAlert("stripe_webhook_signature", "Stripe webhook: signature check failed", [
+      "A request to /api/stripe/webhook failed the signature check and was refused.",
+      "If this keeps happening, STRIPE_WEBHOOK_SECRET in Railway (web) may not match the endpoint's signing secret in Stripe (Developers → Webhooks). A single one can be a stray request from the internet.",
+    ]);
     return json({ error: "invalid signature" }, 400);
   }
 
@@ -76,6 +81,10 @@ export async function POST(req: Request) {
       type: event.type,
       error: outcome.message,
     });
+    await operatorAlert("stripe_webhook_error", "Stripe webhook: an event failed", [
+      `Event ${event.id} (${event.type}) failed: ${outcome.message.slice(0, 300)}`,
+      "Stripe retries it automatically for up to 3 days. Check the web logs and Stripe → Developers → Webhooks → the endpoint's recent deliveries.",
+    ]);
     return json({ error: "processing failed" }, 500); // Stripe retries
   }
   logJson("info", "stripe webhook", {

@@ -510,13 +510,16 @@ INTERNAL_API_TOKEN=                      # 🔒 web + api, same value
 AUTH_EXTRA_TRUSTED_ORIGINS=              # optional
 # tests only, never on Railway: EMAIL_OUTBOX_FILE, E2E_FAKE_GOOGLE_URL (refused off localhost/on Railway), AUTH_TEST_IP_LIMIT_SCALE
 # v2 Phase 8 (billing, Stripe TEST mode until Phase 11) — web; owner steps in infra/stripe-setup.md
-STRIPE_SECRET_KEY=                       # 🔒 sk_test_/rk_test_; live keys refused unless STRIPE_ALLOW_LIVE=true (Phase 11)
+STRIPE_MODE=test                         # Phase 11: test | live; a key of the other mode stops the web server at startup
+STRIPE_SECRET_KEY=                       # 🔒 sk_test_/rk_test_ (STRIPE_MODE=test) or sk_live_/rk_live_ (STRIPE_MODE=live)
 STRIPE_WEBHOOK_SECRET=                   # 🔒 whsec_
 STRIPE_PRICE_ID=                         # price_ (amount shown is read from Stripe, cached 10 min)
 STRIPE_PORTAL_CONFIGURATION_ID=          # bpc_
 STRIPE_TAX_ENABLED=false                 # automatic_tax in Checkout
 STRIPE_MANAGED_PAYMENTS=true             # Stripe/Link merchant of record (owner decision 2026-11-27); "false" opts out
-BILLING_TEST_ALLOWLIST=                  # test mode only: emails / @domains allowed to start Checkout (empty = nobody)
+BILLING_TEST_ALLOWLIST=                  # test mode only: emails / @domains allowed to start Checkout (empty = nobody); ignored with STRIPE_MODE=live
+ALERT_EMAIL=                             # Phase 11: web, worker, backup → operator alert emails via Resend (worker/backup also need RESEND_API_KEY, EMAIL_FROM)
+HSTS_MAX_AGE=86400 / HSTS_INCLUDE_SUBDOMAINS=false  # Phase 11: launch 1 day; 31536000 + true after 7 quiet days
 # v2 Phase 9 (5-minute HFMETAR) — worker; owner steps in infra/ldm/README.md
 HF_INGEST_ENABLED=false                  # the hfmetar job runs only when true
 LDM_API_BASE_URL=                        # https://ldm.getedgefront.com (https only)
@@ -700,9 +703,72 @@ Q31–Q34 in §14.
 - 2026-11-28 — **Legal pages** on `v2-legal-pages` (not merged until the owner says so): owner's drafts published at /terms, /privacy, /refund from `apps/web/content/legal` (wording unchanged; [VERIFY:] filled from the code where certain, the rest left for the owner), footer links on every page, `gen-legal.mjs` fails CI (`legal` job) and the production build while any [OWNER:]/[VERIFY:] remains; renewal disclosure (ROSCA / Florida) next to every button that starts Checkout (price and tax wording from the Stripe Price, date computed for the viewer), teaser buttons now go through /pricing, sign-up line, trialing card text.
 - 2026-11-28 — **Legal decisions (owner)**, applied on `v2-legal-pages`: no personal name or mailing address on the site ("EdgeFront, a sole proprietorship based in Florida, USA"; contact = "EdgeFront · Email: …"); venue "the state or federal courts located in the State of Florida" (small claims kept); **account deletion cancels any active subscription immediately, no refund** (Terms §9 and the delete dialog say so); backups **AWS S3 `edgefront-backups`, US-East** (infra/backup-restore.md; the job reads the region from an AWS endpoint); Railway region US-East; **nightly cleanup** in the 09:30 UTC retention job: `auth.rateLimit` rows whose last request is > 1 day old, sessions expired > 7 days (Privacy §5); **EdgeFront's own cancellation email** (`subscription_cancelled`, owner's text) when a webhook first shows the subscription set to cancel, sent before the mirror is saved so a send failure is retried by Stripe; free trial "once per account"; Google profile picture removed from the Privacy Policy (not stored); Customer Portal cancellation-reason question off (test mode; `stripe-setup.mjs` matches); the older short price line on /pricing removed (the full renewal disclosure is the one statement). Effective date December 2, 2026; contact support@getedgefront.com; AWS region us-east-1.
 - 2026-11-28 — **Phase 10 accepted and merged** (PR #6, owner). Decisions: per-station 5-minute "stale" = 30 min (`HF_STATION_STALE_MINUTES=30`, approved); OpenFreeMap Positron approved; map Lighthouse ~60 acceptable (slimming = optional Phase 11 item). Stripe **test mode**: Cash App Pay turned off via the API in Managed Payments Configuration 1 and 2 (3 was already off and not overridable); "repeat in live mode" added to Phase 11. **Fixes on `v2-phase-10-fixes`:** coverage honesty — `data/stations.yaml` `five_minute_feed: false` for KNYC and KBKF (checked against the real files by a worker test); every "5-minute data for N of M stations" text is counted from it (pricing, map, /sources, homepage, account card, Stripe product description, meta descriptions); KNYC/KBKF station pages never request 5-minute data and show "This station isn't in the 5-minute feed" to Premium (cards and chart) and to free users (on the locked chart tab, instead of the trial pitch). **KNYC sub-hourly sources (research, nothing built):** IEM/NCEI 1-minute ASOS has KNYC (whole °F every minute) but ~15–24 h late; api.weather.gov has METAR/SPECI only; Synoptic Data is commercial (terms and price to be asked); NYS Mesonet is copyrighted with commercial fees and is not the Central Park ASOS.
+- 2026-11-29 — **Phase 11 (launch) built** on `v2-phase-11-launch`: Stripe mode guard (`STRIPE_MODE` must match the key; mismatch → `refusing to start`, Railway keeps the old deploy), allowlist only in test mode, "coming soon" → "Subscriptions aren't available right now"; `stripe-setup.mjs --live` (payment-method configs, account details check, no secrets printed); CSP reports sanitized (no query strings/referrer), 0 violations found (production public pages + local Premium flows), HSTS `HSTS_MAX_AGE` (1 day at launch), COOP same-origin; `/api/health/freshness` (METAR, 5-minute, forecast), operator alert emails (web: Stripe webhook failures; worker: 5-minute data stalled 30 min, source failing 3 runs; backup failure), `/api/status/hf-coverage` (48 h coverage metadata); per-page metadata + per-station static OG images, sitemap (all public pages), robots disallow account/auth; email footer with support address and Terms; owner guides in `infra/launch/` and `infra/restore.md`.
 - 2026-11-29 — **v2-polish** (owner): (1) **Google sign-in first-try failure, root cause:** `www.getedgefront.com` served the site without redirecting, so a sign-in started there stored Better Auth's state cookie (`__Secure-better-auth.state`, host-only, 5 min) on `www`, while Google returned to `getedgefront.com/api/auth/callback/google` (no cookie → `state_mismatch` → Better Auth redirected to `/?error=state_mismatch`, a silent homepage); the retry ran on the apex host and worked. Fix: `proxy.ts` 308-redirects `www.` → the canonical host (path + query kept); `onAPIError.errorURL` = `/signin`, which shows "Sign-in didn't complete, please try again. (Error code: …)". (2) Map PRO pill: unlocked style (open lock, accent) for tier premium, locked otherwise, invisible same-size box while the session loads. (3) /sources: one compact card per source (use, credit, link), definitions collapsed, temperature note in 2 sentences; new public **/status** page (every source + the 5-minute feed block) linked from /sources and the footer. (4) Favicon/app icons from the header mark on a teal tile (16 px: wave only), manifest, static OG/Twitter image; `infra/launch/google-logo-120.png` for Google Branding (owner decides).
 - 2026-11-28 — **Phase 10b Part 1 review (owner)**: the 5-minute table has **no Raw/Decoded toggle** (the LDAD record stays stored, not shown); no sticky TEMP column (fine at 375 px); pricing row "Model guidance chart" now ✓/✓ (it is live for everyone).
 - 2026-11-28 — **Phase 10 (Premium UI + live map) built** on `v2-phase-10-premium-ui`: entitled routes `/api/premium/stations/{id}/hf`, `/hf-current`, `/api/premium/map` (session + billing-mirror entitlement on the server, per-user limit 120/min in `rateLimit`, `X-Internal-Token`, `private, no-store`, 403 with no data otherwise); public pages render the free version for everyone and Premium values load in the browser afterwards (leak tests on HTML + RSC); station page 5-MIN cards with the B9 lines, METAR comparison, stale/no-feed/QC/error states; observed chart 5-minute | Hourly METAR (gaps > 10 min empty); model overlay 5-minute; board 5-MIN values; `/map` with MapLibre 6.18.0 + OpenFreeMap and an automatic bundled-outline backup, button markers (spread when close, count clusters when zoomed out), list alternative, panel with Esc; shared 60 s polling (visible tab only, backoff 2 → 5 min); past_due banner → Customer Portal, "Premium until" note, activation every 3 s for 60 s; CSP adds OpenFreeMap + `worker-src`. Per-station 5-minute "stale" stays at 30 min (owner asked 15; upstream delay 13–18 min, see Phase 9 findings). E2E data: `python -m edgefront_core.e2e_seed` (refused in prod).
 - 2026-11-28 — **Phase 9 accepted and closed** (owner): PR #5 merged (`31fe675`), `HF_INGEST_ENABLED=true` in production since 06:27Z, 26 stations reporting, rounding check 13/13, no errors. The 48 h continuous-data check moves to Phase 11. **Phase 10 (Premium UI + map)** started on `v2-phase-10-premium-ui`.
 - 2026-11-28 — **Phase 9 B4–B8 built** on `v2-phase-9-hfmetar`: migration 0010 (`hf_observations`, `hf_files`), retention 7 days, worker job `hfmetar` behind `HF_INGEST_ENABLED` (off by default), 5-minute high/low so far with QC exclusions, internal endpoints `/hf`, `/hf-current`, `/map`, `/status` `hfmetar` block incl. the ongoing rounding check. Tests use the real cropped fixtures, including the real rewrite (3 new rows, QC-only changes, 0 value revisions). One full real file: ~0.3 s and ~57 MB peak to parse. **Live delay** (2026-11-28, real LDM API): observation → LDM file P50 12 min / P95 17 min (MADIS receives in ~2.3 min; the rest is upstream file production), so per-station "stale" is 30 min (`HF_STATION_STALE_MINUTES`); the 15-min alert is for no new readings at all.
 - 2026-11-27 — **Phase 9 B6/B9 (done before the real 5-minute file):** METAR `low_so_far` (6-hour minimum groups inside the day) on the board and `/current`; structured temperatures `{c, f_exact, f_rounded, f_possible, precision, source, observed_at}`; rounding changed to the **NWS rule** (FMH-1 §2.6.3, floor(x+0.5), integer maths) from "half away from zero" (differs only for negative °F at exactly .5, i.e. below −17.8 °C); shared vectors `packages/core/tests/fixtures/temp_cases.json` run by Python and TypeScript. **Q36:** 27 of 28 stations measure in whole °F (every T-group value within ±0.09 °F of a whole °F, 3,031 reports; 18 % expected by chance); KBKF measures in °C → `stations.native_temp_unit` (migration 0009) + weekly drift check (worker, Mondays 10:00 UTC). ASOS °F→tenths °C is nearest (3,031/3,031); METAR body whole °C = NWS half-up of the T-group (3,121/3,125; the 4 exceptions are KSDF reports with the `$` maintenance flag). Free UI: station cards (current, high, new low) with "62.96 °F unrounded · 17.2 °C" (whole °C: "· reading 62–63 °F"); board High/Low so far "at 2:53 PM · 62.96°"; /sources paragraph.
+
+---
+
+## v3: more Premium value
+
+> Starts **after the v2 public launch (Phase 11)**. Research: `claude/RESEARCH_v3_premium_features.md`. Designs: canvas page **"v3 Premium+"**: StationV3 (new parts only), **StationV3Full** (whole station page), Climate, **MapV3** (map layers); Alerts is a bucket-list design.
+> Rules unchanged:
+> - data only, no trade advice;
+> - never fabricate or interpolate data;
+> - every value shows its source and time;
+> - phase branches, merged only with owner approval and green Postgres CI (merges auto-deploy).
+>
+> Last updated: 2026-12-03.
+
+### 1. Goal
+Make Premium worth $20/month on its own merits. Traders should see:
+- what's coming (nearby/upwind stations);
+- the exact number each venue settles on;
+- how today compares with history;
+- what the forecasts say, as ranges;
+- (later, bucket list) news the moment it happens (alerts).
+
+### 2. Free vs Premium (v3 additions)
+| Feature | Free | Premium |
+|---|---|---|
+| Venue toggle (Kalshi / Polymarket / Robinhood settlement number) | ✅ | ✅ |
+| Today vs climate strip (normal high/low, record high/low for today) | ✅ | ✅ |
+| Release schedule (next DSM / CLI expected) | ✅ | ✅ |
+| Nearby stations panel + map layer (upwind first) | 🔒 teaser (names only) | ✅ live |
+| Climate charts (year band, how-often, monthly, calendar, top-10) | 🔒 teaser | ✅ |
+| NBM forecast ranges, model accuracy, rise-left-today, NWS forecast changes | 🔒 | ✅ |
+| Rain/snow tracker, radar loop | 🔒 | ✅ |
+| Metro index estimate, sea-breeze panel, satellite | 🔒 | ✅ |
+| API access | — | Separate "Pro + API" plan (Phase 17) |
+
+### 3. Data sources added in v3 (all public / commercial use OK)
+- **Nearby ASOS/AWOS stations:** METAR (aviationweather.gov) plus MADIS 5-minute (already in our LDM feed; we just stop filtering to the 28). The station list and coordinates come from the NWS / IEM station metadata.
+- **RCC-ACIS** (`data.rcc-acis.org`): daily history, records and normals per station. NCEI 1991–2020 normals.
+- **NBM text bulletins:** NBP (percentiles of daily max/min), NBH (hourly), from NOMADS/AWS.
+- **HRRR:** hourly temperature for the rest of today, from NODD AWS.
+- **MRMS / NEXRAD:** radar and rain estimates, from NODD AWS. **NDBC / CO-OPS** buoys and coastal stations. **GOES** satellite.
+- **Not allowed:** real-time aircraft data, restricted mesonets, Weather Underground personal stations (unless licensed later, e.g. Synoptic).
+
+### 4. Phases
+| Phase | Scope | Done when |
+|---|---|---|
+| **12. Nearby stations + venue view** | Neighbour registry (public ASOS/AWOS within 50 km of each settlement station, with distance and bearing; owner reviews the list); ingest their METAR + 5-minute data; **upwind-first sorting** from the settlement station's current wind; "change in the last 30 min" per neighbour; **Nearby panel** on the station page and a **neighbour layer on the map** (Premium) with a **layers panel** (settlement, nearby; later layers show as "coming") and a **30-min change** metric; **venue toggle** (Kalshi = CLI-style incl. 5-minute/6-hour peaks; Polymarket = highest routine METAR, whole °F; Robinhood = the named WU station, e.g. NYC → KLGA, shown as "our reading of that station", since we don't have WU's numbers); venue → station mapping in the registry | All 28 stations have reviewed neighbour lists; the panel and map layer show live values; the venue toggle shows the right station and rule for each venue with tests; free users see the teaser only |
+| **13. Climate + release schedule** | ACIS ingest (history since record start, records, normals), refreshed daily; the **free strip** (normal, record, today's departure); **Premium Climate section**: year-at-a-glance band chart, "how often" histogram (this date ±7 days), monthly summary, calendar heatmap, top-10 lists; **release schedule** learned from our own DSM/CLI arrival times (median per station), with the "next expected" time | Charts match ACIS spot checks; the schedule shows per-station medians; Lighthouse accessibility ≥ 95; every chart has a text summary/table alternative |
+| **14. Forecast intelligence** | NBM NBP percentiles → chance for each 2 °F range (labelled "NBM model probability"); **model accuracy** per station/model/lead (bias, MAE, 30/90 days) from stored forecasts vs CLI; **rise left today** (high so far vs HRRR/NBM hourly max for the rest of the day, plus the typical time of the daily high for this station/month); **NWS forecast evolution** chart | The range chances sum to 100%; accuracy is verified on a hand-checked sample; no wording that recommends a trade |
+| **15. Rain & snow** | Daily and month-to-date precipitation (METAR hourly, CLI), the trace = 0 rule spelled out, a Kalshi rain market view; an MRMS radar loop and rain estimate around each station; **radar layer on the live map**; snowfall month-to-date | Month-to-date matches CLI; the radar loop loads within 3 s and is accessible (pause, alt text); clearly labelled "radar estimate, not official" |
+| **16. Extras** | Kalshi metro index **estimate** from our 5-minute data with Kalshi's published weights/offsets (clearly "estimate"); **sea-breeze panel** (nearest buoy/coastal station: sea temp, onshore wind) for coastal stations; **GOES** visible/cloud loop; **map layers: fronts (NOAA WPC surface analysis), clouds (GOES), buoys & coastal stations (NDBC/CO-OPS)** | Each extra labelled with its source and limits; owner approves each before launch |
+| **17. Plans & API** | Annual plan ($200/yr); a "Pro + API" plan (~$49/mo): read-only REST API with keys, rate limits, docs; CSV export | Stripe plans live; API keys can be created and revoked; usage metered |
+
+Each phase gets its own prompt file (`PROMPT_v3_phase12_*.md` …) when we start it.
+
+### 5. Bucket list (later, not scheduled)
+- **Alerts:** email + browser push (and maybe Telegram/SMS). Rule types: new high/low so far, crosses °F, CLI/DSM issued, 5-minute above the METAR high, upwind drop/wind shift, data delayed. Open: iPhone push needs "Add to Home Screen"; limits per user (suggested 25 rules / 50 notifications a day). Design exists: canvas `Alerts.dc.html`.
+
+### 6. Decisions (owner, 2026-12-03)
+- **Q40:** nearby radius **50 km, up to 8 neighbours** per station. Approved.
+- **Q41/Q42:** alerts moved to the **bucket list**; decide channels and limits later.
+- **Q43:** annual plan **$200/yr**. Approved (built in Phase 17).

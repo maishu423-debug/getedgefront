@@ -9,13 +9,14 @@ import { getStatus } from "@/lib/api";
 import { COVERAGE, inFiveMinuteFeed } from "@/lib/coverage";
 import { formatZulu } from "@/lib/time";
 import type { HfStatus, SourceStatus } from "@/lib/types";
+import { pageMeta } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Status",
   description:
     "Live status of every EdgeFront data feed: when each was last checked and its latest data.",
-  alternates: { canonical: "/status" },
-};
+  path: "/status",
+});
 
 /** A 5-minute station counts as delayed after this long without a reading (owner, Phase 10). */
 const HF_STALE_MIN = 30;

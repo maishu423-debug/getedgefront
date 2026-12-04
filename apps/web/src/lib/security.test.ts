@@ -69,7 +69,22 @@ describe("security headers", () => {
     vi.stubEnv("INDEXING_ENABLED", "true");
     const h = securityHeaders(true);
     expect(h["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
-    expect(h["Strict-Transport-Security"]).toBe("max-age=31536000; includeSubDomains");
+    expect(h["Strict-Transport-Security"]).toBe("max-age=86400"); // launch: 1 day, no preload
+    expect(h["Cross-Origin-Opener-Policy"]).toBe("same-origin");
     expect(h["X-Robots-Tag"]).toBeUndefined();
+    expect(securityHeaders(false)["Strict-Transport-Security"]).toBeUndefined(); // only over HTTPS
+  });
+  it("HSTS after 7 quiet days: one year with subdomains (still no preload)", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("HSTS_ENABLED", "true");
+    vi.stubEnv("HSTS_MAX_AGE", "31536000");
+    vi.stubEnv("HSTS_INCLUDE_SUBDOMAINS", "true");
+    expect(securityHeaders(true)["Strict-Transport-Security"]).toBe(
+      "max-age=31536000; includeSubDomains",
+    );
+    vi.stubEnv("HSTS_MAX_AGE", "forever");
+    expect(securityHeaders(true)["Strict-Transport-Security"]).toBe(
+      "max-age=86400; includeSubDomains",
+    );
   });
 });
