@@ -132,6 +132,7 @@ test.describe("/sources and /status (v2-polish)", () => {
       await expect(page.locator(`[data-testid=status-row][data-key=${key}]`)).toHaveCount(1);
     }
     await expect(page.locator("[data-key=hfmetar]")).toContainText(/\d+ of \d+ stations reported/);
+    await expect(page.getByTestId("status-nearby")).toHaveText(/^Nearby stations reporting in the last 75 min: \d+ of \d+$/);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }); // prettier-ignore
 });
