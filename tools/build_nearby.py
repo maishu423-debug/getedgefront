@@ -1,12 +1,14 @@
 """Build the neighbour candidate list for each settlement station (v3 Phase 12 A1).
 
 Sources (all official/public, cited in docs/nearby-review.md):
-- settlement and neighbour coordinates + elevation: NWS station metadata (api.weather.gov/stations/{id});
+- settlement and neighbour coordinates + elevation: NWS station metadata
+  (api.weather.gov/stations/{id});
 - candidates inside a box around each settlement station: aviationweather.gov stationinfo API;
 - network: NCEI HOMR ASOS station list (www.ncei.noaa.gov/access/homr/file/asos-stations.txt);
   a METAR station not on it is "AWOS/other";
 - "reported in the last 7 days" and the usual cadence: aviationweather.gov METAR API (24 h, then
-  168 h for stations silent in the last day), requested in batches that can't reach the 400-report cap;
+  168 h for stations silent in the last day), requested in batches that can't reach the
+  400-report cap;
 - in the MADIS 5-minute feed: station IDs in recent real HFMETAR files from the LDM API.
 
 Usage: uv run python tools/build_nearby.py <out.json>   (reads CONTACT_EMAIL and MADIS_API_TOKEN
@@ -53,8 +55,9 @@ UA = f"EdgeFront/1.0 (getedgefront.com; {ENV.get('CONTACT_EMAIL', '')})"
 def get(url: str, headers: dict[str, str] | None = None, tries: int = 3) -> bytes:
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
-            with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310 - fixed https hosts
+            hdrs = {"User-Agent": UA, **(headers or {})}
+            req = urllib.request.Request(url, headers=hdrs)  # noqa: S310 - fixed https hosts
+            with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310
                 return bytes(r.read())
         except Exception as exc:
             if i == tries - 1:
@@ -108,7 +111,7 @@ def asos_calls() -> set[str]:
     ci, si = header.index("CALL"), header.index("ST")
     out = set()
     for r in rows[2:]:
-        call, st = r[cols[ci][0]:cols[ci][1]].strip(), r[cols[si][0]:cols[si][1]].strip()
+        call, st = r[cols[ci][0] : cols[ci][1]].strip(), r[cols[si][0] : cols[si][1]].strip()
         if call and st and len(st) == 2:
             out.add(call if len(call) == 4 else f"K{call}")
     return out
@@ -127,7 +130,8 @@ def metar_counts(ids: list[str], hours: int) -> dict[str, dict[str, Any]]:
         if len(data) >= 400 and hours <= 24:  # counts would be cut off: never accept that
             raise RuntimeError(f"response hit the 400-report cap: {batch}")
         for m in data:
-            o = out.setdefault(m["icaoId"], {"n": 0, "routine": 0, "last": None, "minutes": Counter()})
+            new = {"n": 0, "routine": 0, "last": None, "minutes": Counter()}
+            o = out.setdefault(m["icaoId"], new)
             o["n"] += 1
             if (m.get("metarType") or "METAR") == "METAR":
                 o["routine"] += 1
@@ -189,9 +193,11 @@ def main() -> None:
     print("candidates: AWC stationinfo", file=sys.stderr)
     cands: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for sid, m in meta.items():
-        assert m, sid
+        if not m:
+            raise RuntimeError(f"no NWS metadata for settlement station {sid}")
         dlat, dlon = 0.47, 0.47 / math.cos(math.radians(m["lat"]))
-        bbox = f"{m['lat'] - dlat:.3f},{m['lon'] - dlon:.3f},{m['lat'] + dlat:.3f},{m['lon'] + dlon:.3f}"
+        lo = f"{m['lat'] - dlat:.3f},{m['lon'] - dlon:.3f}"
+        bbox = f"{lo},{m['lat'] + dlat:.3f},{m['lon'] + dlon:.3f}"
         rows = json.loads(get(f"https://aviationweather.gov/api/data/stationinfo?bbox={bbox}&format=json",
                               {"Accept": "application/json"}))  # fmt: skip
         for r in rows:
@@ -244,9 +250,14 @@ def main() -> None:
             })  # fmt: skip
         rows.sort(key=lambda r: r["distance_km"])
         result["stations"][sid] = {
-            "name": settle[sid]["name"], "lat": m["lat"], "lon": m["lon"], "elev_m": m["elev_m"],
-            "five_minute": sid in madis, "candidates_within_radius": len(rows),
-            "neighbours": rows[:MAX_NEIGHBOURS], "dropped_beyond_cap": rows[MAX_NEIGHBOURS:],
+            "name": settle[sid]["name"],
+            "lat": m["lat"],
+            "lon": m["lon"],
+            "elev_m": m["elev_m"],
+            "five_minute": sid in madis,
+            "candidates_within_radius": len(rows),
+            "neighbours": rows[:MAX_NEIGHBOURS],
+            "dropped_beyond_cap": rows[MAX_NEIGHBOURS:],
         }
     out_path.write_text(json.dumps(result, indent=1), encoding="utf-8")
     print(f"wrote {out_path}", file=sys.stderr)

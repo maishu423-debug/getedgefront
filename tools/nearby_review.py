@@ -67,42 +67,59 @@ def main() -> None:
         ]
         for i, n in enumerate(nb, 1):
             star = " ★" if n["settlement"] else ""
+            elev = n["elev_m"] if n["elev_m"] is not None else "—"
             out.append(
                 f"| {i} | {n['id']}{star} | {n['name']} | {n['distance_km']} | "
-                f"{n['bearing_deg']}° {n['compass']} | {n['elev_m'] if n['elev_m'] is not None else '—'} | "
+                f"{n['bearing_deg']}° {n['compass']} | {elev} | "
                 f"{n['network']} | {'yes' if n['five_minute'] else 'no'} | {n['cadence']} |"
             )
-            if s["elev_m"] is not None and n["elev_m"] is not None and abs(n["elev_m"] - s["elev_m"]) > 300:
-                odd.append(f"- **{sid} → {n['id']}**: elevation difference {abs(n['elev_m'] - s['elev_m'])} m "
-                           f"({s['elev_m']} vs {n['elev_m']} m): its temperatures run differently.")
+            both = s["elev_m"] is not None and n["elev_m"] is not None
+            diff = abs(n["elev_m"] - s["elev_m"]) if both else 0
+            if diff > 300:
+                odd.append(
+                    f"- **{sid} → {n['id']}**: elevation difference {diff} m "
+                    f"({s['elev_m']} vs {n['elev_m']} m): its temperatures run differently."
+                )
             if not n.get("in_nws_metadata"):
-                odd.append(f"- **{n['id']}** (near {sid}): no NWS station record; position and name "
-                           "from aviationweather.gov, elevation unknown.")
+                odd.append(
+                    f"- **{n['id']}** (near {sid}): no NWS station record; position and "
+                    "name from aviationweather.gov, elevation unknown."
+                )
+            tag = f"- **{n['id']}** (near {sid}):"
             if n["metar_24h"] and n["metar_24h"] < 12:
-                odd.append(f"- **{n['id']}** (near {sid}): only {n['metar_24h']} METARs in the last 24 h.")
+                odd.append(f"{tag} only {n['metar_24h']} METARs in the last 24 h.")
             if not n["metar_24h"]:
-                odd.append(f"- **{n['id']}** (near {sid}): no METAR in the last 24 h ({n['cadence']}).")
+                odd.append(f"{tag} no METAR in the last 24 h ({n['cadence']}).")
         if s.get("dropped_beyond_cap"):
-            out += ["", "Beyond the cap of 8 (not kept): " + ", ".join(
-                f"{n['id']} ({n['distance_km']} km)" for n in s["dropped_beyond_cap"])]
+            out += [
+                "",
+                "Beyond the cap of 8 (not kept): "
+                + ", ".join(f"{n['id']} ({n['distance_km']} km)" for n in s["dropped_beyond_cap"]),
+            ]
         for i, a in enumerate(nb):
             for b in nb[i + 1 :]:
                 gap = km(a, b)
                 if gap < 3:
-                    odd.append(f"- **{a['id']} and {b['id']}** (near {sid}) are only {gap:.1f} km apart: "
-                               "near-duplicates; consider keeping one.")
+                    odd.append(
+                        f"- **{a['id']} and {b['id']}** (near {sid}) are only {gap:.1f} km "
+                        "apart: near-duplicates; consider keeping one."
+                    )
         out.append("")
     seen: set[str] = set()
     uniq_odd = [o for o in odd if not (o in seen or seen.add(o))]
-    out += ["## Oddities to look at", ""] + (uniq_odd or ["- none"]) + [
-        "",
-        "## What I need from you",
-        "- Approve the lists as they are, or name stations to drop or add (e.g. near-duplicates, "
-        "military fields, stations with sparse reports).",
-        "- After approval I write `data/nearby.yaml` from this list and production starts "
-        "ingesting the neighbours.",
-        "",
-    ]
+    out += (
+        ["## Oddities to look at", ""]
+        + (uniq_odd or ["- none"])
+        + [
+            "",
+            "## What I need from you",
+            "- Approve the lists as they are, or name stations to drop or add "
+            "(e.g. near-duplicates, military fields, stations with sparse reports).",
+            "- After approval I write `data/nearby.yaml` from this list and production starts "
+            "ingesting the neighbours.",
+            "",
+        ]
+    )
     (REPO / "docs" / "nearby-review.md").write_text("\n".join(out), encoding="utf-8")
     print(f"docs/nearby-review.md: {total} slots, {len(uniq)} stations, {len(uniq_odd)} oddities")
 
