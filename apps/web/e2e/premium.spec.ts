@@ -181,7 +181,8 @@ test.describe("station page, Premium", () => {
     await expect(page.getByRole("button", { name: "Hourly METAR", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "5-minute", exact: true })).toHaveAttribute("aria-disabled", "true");
     await page.waitForTimeout(1500);
-    expect(urls.filter((u) => u.includes("/api/premium/stations/KNYC"))).toEqual([]);
+    // no 5-minute requests (the Nearby section's /nearby call is expected: neighbours report)
+    expect(urls.filter((u) => /\/api\/premium\/stations\/KNYC\/hf/.test(u))).toEqual([]);
   }); // prettier-ignore
 
   test("free users see the same note on the locked tab of KNYC and KBKF (no trial pitch)", async ({ page }) => {
@@ -516,7 +517,7 @@ test.describe("venue view (v3 Phase 12 D)", () => {
   const opt = (page: Page, name: string) =>
     page
       .getByTestId("venue-view")
-      .getByRole("radio", { name: new RegExp(`^${name.replace(/[()]/g, "\$&")}`) });
+      .getByRole("radio", { name: new RegExp(`^${name.replace(/[()]/g, (c) => `\\${c}`)}`) });
 
   test("New York (KNYC): Kalshi by default, Polymarket (intl) points to KLGA, choice remembered", async ({ page }) => {
     await page.goto("/station/KNYC");
