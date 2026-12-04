@@ -67,6 +67,7 @@ class Station(Base):
     __tablename__ = "stations"
     __table_args__ = (
         CheckConstraint("day_basis IN ('LST', 'LOCAL')", name="ck_stations_day_basis"),
+        CheckConstraint("role IN ('settlement', 'nearby')", name="ck_stations_role"),
     )
 
     id: Mapped[str] = mapped_column(String(8), primary_key=True)  # ICAO, e.g. KNYC
@@ -90,12 +91,34 @@ class Station(Base):
     # "F" (ASOS, whole °F; METAR tenths °C are conversions) or "C" (KBKF). v2 Phase 9, Q36.
     native_temp_unit: Mapped[str] = mapped_column(String(1), default="F", server_default="F")
     active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # v3 Phase 12: "settlement" (the 28, from stations.yaml) or "nearby" (data/nearby.yaml; always
+    # active=False so the board, /status and every settlement query are unchanged).
+    role: Mapped[str] = mapped_column(String(12), default="settlement", server_default="settlement")
     enriched_at: Mapped[datetime | None] = _ts()
     enrichment_source: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class NearbyLink(Base):
+    """v3 Phase 12: a reviewed neighbour of a settlement station (data/nearby.yaml)."""
+
+    __tablename__ = "nearby_links"
+    __table_args__ = (Index("ix_nearby_links_neighbour", "neighbour_id"),)
+
+    settlement_id: Mapped[str] = mapped_column(
+        ForeignKey("stations.id", ondelete="CASCADE"), primary_key=True
+    )
+    neighbour_id: Mapped[str] = mapped_column(
+        ForeignKey("stations.id", ondelete="CASCADE"), primary_key=True
+    )
+    rank: Mapped[int] = mapped_column(Integer)
+    distance_km: Mapped[float] = mapped_column(Float)
+    bearing_deg: Mapped[float] = mapped_column(Float)
+    network: Mapped[str | None] = mapped_column(String(16))
+    five_minute: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class StationVenue(Base):

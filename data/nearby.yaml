@@ -1,0 +1,1885 @@
+# Neighbour registry (v3 Phase 12 A). Edit only after owner review; see docs/nearby-review.md.
+approved: false
+note: Owner review pending (docs/nearby-review.md). Generated from data/nearby_candidates.json; neighbour ingest runs only
+  when approved is true and NEARBY_INGEST_ENABLED=true.
+generated_from: '2026-12-04T10:14:00.312143+00:00'
+radius_km: 50.0
+stations:
+  KNYC:
+  - id: KLGA
+    name: New York, La Guardia Airport
+    state: NY
+    lat: 40.77917
+    lon: -73.88
+    elev_m: 6
+    distance_km: 7.3
+    bearing_deg: 94
+    network: ASOS
+    five_minute: true
+  - id: KJRB
+    name: New York Downtown Manhattan
+    state: NY
+    lat: 40.7012
+    lon: -74.009
+    elev_m: 2
+    distance_km: 9.8
+    bearing_deg: 201
+    network: AWOS/other
+    five_minute: true
+  - id: KTEB
+    name: Teterboro, Teterboro Airport
+    state: NJ
+    lat: 40.85889
+    lon: -74.05667
+    elev_m: 2
+    distance_km: 11.3
+    bearing_deg: 318
+    network: ASOS
+    five_minute: true
+  - id: KEWR
+    name: Newark, Newark International Airport
+    state: NJ
+    lat: 40.6825
+    lon: -74.16944
+    elev_m: 5
+    distance_km: 20.4
+    bearing_deg: 237
+    network: ASOS
+    five_minute: true
+  - id: KJFK
+    name: New York, Kennedy International Airport
+    state: NY
+    lat: 40.63915
+    lon: -73.76393
+    elev_m: 3
+    distance_km: 23.4
+    bearing_deg: 133
+    network: ASOS
+    five_minute: true
+  - id: KCDW
+    name: Caldwell, Essex County Airport
+    state: NJ
+    lat: 40.87639
+    lon: -74.28306
+    elev_m: 52
+    distance_km: 28.6
+    bearing_deg: 291
+    network: ASOS
+    five_minute: true
+  - id: KLDJ
+    name: Linden Airport
+    state: NJ
+    lat: 40.6174
+    lon: -74.2446
+    elev_m: 7
+    distance_km: 29.8
+    bearing_deg: 232
+    network: AWOS/other
+    five_minute: false
+  - id: KMMU
+    name: Morristown Airport
+    state: NJ
+    lat: 40.8
+    lon: -74.41667
+    elev_m: 57
+    distance_km: 37.9
+    bearing_deg: 273
+    network: AWOS/other
+    five_minute: false
+  KLGA:
+  - id: KNYC
+    name: New York City, Central Park
+    state: NY
+    lat: 40.78333
+    lon: -73.96667
+    elev_m: 47
+    distance_km: 7.3
+    bearing_deg: 274
+    network: ASOS
+    five_minute: false
+  - id: KJRB
+    name: New York Downtown Manhattan
+    state: NY
+    lat: 40.7012
+    lon: -74.009
+    elev_m: 2
+    distance_km: 13.9
+    bearing_deg: 231
+    network: AWOS/other
+    five_minute: true
+  - id: KTEB
+    name: Teterboro, Teterboro Airport
+    state: NJ
+    lat: 40.85889
+    lon: -74.05667
+    elev_m: 2
+    distance_km: 17.3
+    bearing_deg: 301
+    network: ASOS
+    five_minute: true
+  - id: KJFK
+    name: New York, Kennedy International Airport
+    state: NY
+    lat: 40.63915
+    lon: -73.76393
+    elev_m: 3
+    distance_km: 18.4
+    bearing_deg: 148
+    network: ASOS
+    five_minute: true
+  - id: KEWR
+    name: Newark, Newark International Airport
+    state: NJ
+    lat: 40.6825
+    lon: -74.16944
+    elev_m: 5
+    distance_km: 26.7
+    bearing_deg: 246
+    network: ASOS
+    five_minute: true
+  - id: KHPN
+    name: White Plains - Westchester County Airport
+    state: NY
+    lat: 41.06237
+    lon: -73.70456
+    elev_m: 112
+    distance_km: 34.8
+    bearing_deg: 25
+    network: ASOS
+    five_minute: true
+  - id: KCDW
+    name: Caldwell, Essex County Airport
+    state: NJ
+    lat: 40.87639
+    lon: -74.28306
+    elev_m: 52
+    distance_km: 35.6
+    bearing_deg: 288
+    network: ASOS
+    five_minute: true
+  - id: KLDJ
+    name: Linden Airport
+    state: NJ
+    lat: 40.6174
+    lon: -74.2446
+    elev_m: 7
+    distance_km: 35.6
+    bearing_deg: 240
+    network: AWOS/other
+    five_minute: false
+  KBOS:
+  - id: KOWD
+    name: Norwood, Norwood Memorial Airport
+    state: MA
+    lat: 42.19083
+    lon: -71.17389
+    elev_m: 15
+    distance_km: 23.2
+    bearing_deg: 216
+    network: ASOS
+    five_minute: true
+  - id: KBVY
+    name: Beverly, Beverly Municipal Airport
+    state: MA
+    lat: 42.58361
+    lon: -70.91639
+    elev_m: 33
+    distance_km: 26.0
+    bearing_deg: 17
+    network: ASOS
+    five_minute: true
+  - id: KBED
+    name: Laurence G Hanscom Field Airport
+    state: MA
+    lat: 42.46811
+    lon: -71.29463
+    elev_m: 40
+    distance_km: 26.2
+    bearing_deg: 297
+    network: ASOS
+    five_minute: true
+  - id: KGHG
+    name: Marshfield Airport
+    state: MA
+    lat: 42.0983
+    lon: -70.6722
+    elev_m: 3
+    distance_km: 40.3
+    bearing_deg: 136
+    network: AWOS/other
+    five_minute: false
+  - id: KLWM
+    name: Lawrence Municipal Airport
+    state: MA
+    lat: 42.7126
+    lon: -71.12553
+    elev_m: 41
+    distance_km: 40.3
+    bearing_deg: 347
+    network: ASOS
+    five_minute: true
+  - id: K1B9
+    name: Mansfield Municipal Airport
+    state: MA
+    lat: 42.00088
+    lon: -71.19804
+    elev_m: 37
+    distance_km: 42.9
+    bearing_deg: 201
+    network: AWOS/other
+    five_minute: false
+  KPHL:
+  - id: KPNE
+    name: Philadelphia, Northeast Philadelphia Airport
+    state: PA
+    lat: 40.07889
+    lon: -75.01361
+    elev_m: 36
+    distance_km: 29.2
+    bearing_deg: 38
+    network: ASOS
+    five_minute: false
+  - id: KLOM
+    name: Philadelphia - Wings Field Airport
+    state: PA
+    lat: 40.13758
+    lon: -75.2684
+    elev_m: 86
+    distance_km: 29.6
+    bearing_deg: 353
+    network: AWOS/other
+    five_minute: false
+  - id: KOQN
+    name: Brandywine Regional Airport
+    state: PA
+    lat: 39.99011
+    lon: -75.5819
+    elev_m: 142
+    distance_km: 32.9
+    bearing_deg: 293
+    network: AWOS/other
+    five_minute: false
+  - id: KVAY
+    name: Mount Holly, South Jersey Regional Airport
+    state: NJ
+    lat: 39.94076
+    lon: -74.84071
+    elev_m: 15
+    distance_km: 33.8
+    bearing_deg: 77
+    network: ASOS
+    five_minute: true
+  - id: KILG
+    name: Wilmington Airport
+    state: DE
+    lat: 39.67442
+    lon: -75.60567
+    elev_m: 22
+    distance_km: 39.2
+    bearing_deg: 236
+    network: ASOS
+    five_minute: true
+  - id: KPTW
+    name: Pottstown, Pottstown Limerick Airport
+    state: PA
+    lat: 40.23802
+    lon: -75.55487
+    elev_m: 88
+    distance_km: 49.2
+    bearing_deg: 326
+    network: ASOS
+    five_minute: true
+  KDCA:
+  - id: KADW
+    name: Camp Springs / Andrews Air Force Base
+    state: MD
+    lat: 38.81667
+    lon: -76.85
+    elev_m: 86
+    distance_km: 16.3
+    bearing_deg: 102
+    network: AWOS/other
+    five_minute: false
+  - id: KCGS
+    name: College Park Airport
+    state: MD
+    lat: 38.9806
+    lon: -76.9223
+    elev_m: 15
+    distance_km: 17.6
+    bearing_deg: 33
+    network: AWOS/other
+    five_minute: false
+  - id: KDAA
+    name: Fort Belvoir
+    state: VA
+    lat: 38.71667
+    lon: -77.18333
+    elev_m: 21
+    distance_km: 19.5
+    bearing_deg: 221
+    network: AWOS/other
+    five_minute: false
+  - id: KFME
+    name: Fort Meade / Tipton
+    state: MD
+    lat: 39.08333
+    lon: -76.76667
+    elev_m: 46
+    distance_km: 34.9
+    bearing_deg: 41
+    network: AWOS/other
+    five_minute: false
+  - id: KIAD
+    name: Washington/Dulles International Airport, DC
+    state: VA
+    lat: 38.93472
+    lon: -77.4475
+    elev_m: 95
+    distance_km: 37.0
+    bearing_deg: 285
+    network: ASOS
+    five_minute: true
+  - id: KGAI
+    name: Gaithersburg - Montgomery County Airport
+    state: MD
+    lat: 39.16957
+    lon: -77.16551
+    elev_m: 151
+    distance_km: 37.5
+    bearing_deg: 342
+    network: AWOS/other
+    five_minute: true
+  - id: KHEF
+    name: Washington Manassas Airport
+    state: VA
+    lat: 38.71667
+    lon: -77.51667
+    elev_m: 59
+    distance_km: 44.3
+    bearing_deg: 251
+    network: AWOS/other
+    five_minute: true
+  - id: KNYG
+    name: Quantico Marine Corps Airfield - Turner Field
+    state: VA
+    lat: 38.50326
+    lon: -77.30129
+    elev_m: 2
+    distance_km: 44.8
+    bearing_deg: 211
+    network: ASOS
+    five_minute: false
+  KATL:
+  - id: KFTY
+    name: Fulton County Airport-Brown Field
+    state: GA
+    lat: 33.77764
+    lon: -84.52461
+    elev_m: 245
+    distance_km: 17.7
+    bearing_deg: 329
+    network: ASOS
+    five_minute: true
+  - id: KPDK
+    name: Atlanta, De Kalb-Peachtree Airport
+    state: GA
+    lat: 33.87833
+    lon: -84.29806
+    elev_m: 305
+    distance_km: 29.0
+    bearing_deg: 24
+    network: ASOS
+    five_minute: true
+  - id: KHMP
+    name: Henry County Airport
+    state: GA
+    lat: 33.3899
+    lon: -84.331
+    elev_m: 269
+    distance_km: 29.2
+    bearing_deg: 162
+    network: AWOS/other
+    five_minute: false
+  - id: KMGE
+    name: Marietta / Dobbins Air Force Base
+    state: GA
+    lat: 33.91667
+    lon: -84.51667
+    elev_m: 326
+    distance_km: 31.8
+    bearing_deg: 345
+    network: AWOS/other
+    five_minute: false
+  - id: KFFC
+    name: Atlanta Regional Airport-Falcon Field
+    state: GA
+    lat: 33.35436
+    lon: -84.56893
+    elev_m: 241
+    distance_km: 34.4
+    bearing_deg: 203
+    network: ASOS
+    five_minute: true
+  - id: KRYY
+    name: Cobb County International Airport - McCollum Field
+    state: GA
+    lat: 34.01467
+    lon: -84.59635
+    elev_m: 304
+    distance_km: 44.5
+    bearing_deg: 339
+    network: AWOS/other
+    five_minute: true
+  - id: K6A2
+    name: Griffin Spalding County Airport
+    state: GA
+    lat: 33.227
+    lon: -84.2749
+    elev_m: 292
+    distance_km: 48.1
+    bearing_deg: 163
+    network: AWOS/other
+    five_minute: false
+  - id: KCCO
+    name: Newnan, Newnan Coweta County Airport
+    state: GA
+    lat: 33.31222
+    lon: -84.77028
+    elev_m: 296
+    distance_km: 48.4
+    bearing_deg: 221
+    network: AWOS/other
+    five_minute: false
+  KCLT:
+  - id: KAKH
+    name: Gastonia Municipal Airport
+    state: NC
+    lat: 35.19687
+    lon: -81.15545
+    elev_m: 241
+    distance_km: 17.7
+    bearing_deg: 266
+    network: ASOS
+    five_minute: true
+  - id: KUZA
+    name: Rock Hill, Rock Hill - York County Airport
+    state: SC
+    lat: 34.98389
+    lon: -81.05583
+    elev_m: 204
+    distance_km: 26.4
+    bearing_deg: 199
+    network: ASOS
+    five_minute: true
+  - id: KJQF
+    name: Concord Regional Airport
+    state: NC
+    lat: 35.38963
+    lon: -80.70735
+    elev_m: 203
+    distance_km: 30.6
+    bearing_deg: 49
+    network: AWOS/other
+    five_minute: false
+  - id: KIPJ
+    name: Lincolnton, Lincolnton-Lincoln County Regional Airport
+    state: NC
+    lat: 35.48306
+    lon: -81.16139
+    elev_m: 267
+    distance_km: 35.5
+    bearing_deg: 329
+    network: AWOS/other
+    five_minute: false
+  - id: KEQY
+    name: Monroe, Monroe Airport
+    state: NC
+    lat: 35.01694
+    lon: -80.62056
+    elev_m: 207
+    distance_km: 37.6
+    bearing_deg: 124
+    network: ASOS
+    five_minute: true
+  KMIA:
+  - id: KOPF
+    name: Miami, Opa Locka Airport
+    state: FL
+    lat: 25.91
+    lon: -80.28306
+    elev_m: 3
+    distance_km: 13.7
+    bearing_deg: 14
+    network: ASOS
+    five_minute: true
+  - id: KHWO
+    name: Hollywood, North Perry Airport
+    state: FL
+    lat: 25.99889
+    lon: -80.24111
+    elev_m: 2
+    distance_km: 24.4
+    bearing_deg: 18
+    network: ASOS
+    five_minute: true
+  - id: KHST
+    name: Homestead Air Reserve Base
+    state: FL
+    lat: 25.49488
+    lon: -80.37324
+    elev_m: 5
+    distance_km: 33.4
+    bearing_deg: 190
+    network: AWOS/other
+    five_minute: false
+  - id: KFLL
+    name: Fort Lauderdale/Hollywood International Airport
+    state: FL
+    lat: 26.07874
+    lon: -80.1622
+    elev_m: 4
+    distance_km: 35.6
+    bearing_deg: 26
+    network: ASOS
+    five_minute: true
+  - id: KFXE
+    name: Fort Lauderdale, Fort Lauderdale Executive Airport
+    state: FL
+    lat: 26.2
+    lon: -80.18333
+    elev_m: 4
+    distance_km: 47.4
+    bearing_deg: 16
+    network: ASOS
+    five_minute: true
+  KJAX:
+  - id: KNEN
+    name: 'WHITEHOUSE NOF: JACKSON     US         TG'
+    state: FL
+    lat: 30.35
+    lon: -81.88
+    elev_m: 30
+    distance_km: 24.1
+    bearing_deg: 228
+    network: ASOS
+    five_minute: false
+  - id: KCRG
+    name: Jacksonville Craig Municipal Airport
+    state: FL
+    lat: 30.33709
+    lon: -81.51275
+    elev_m: 11
+    distance_km: 24.7
+    bearing_deg: 135
+    network: ASOS
+    five_minute: true
+  - id: KFHB
+    name: Fernandina Beach Municipal Airport
+    state: FL
+    lat: 30.61183
+    lon: -81.46119
+    elev_m: 5
+    distance_km: 25.8
+    bearing_deg: 60
+    network: AWOS/other
+    five_minute: false
+  - id: KHEG
+    name: Herlong Recreational Airport
+    state: FL
+    lat: 30.27778
+    lon: -81.80594
+    elev_m: 26
+    distance_km: 26.5
+    bearing_deg: 204
+    network: AWOS/other
+    five_minute: false
+  - id: KNRB
+    name: Mayport Naval Station - Adm David L. McDonald Field
+    state: FL
+    lat: 30.39589
+    lon: -81.42286
+    elev_m: 4
+    distance_km: 28.2
+    bearing_deg: 113
+    network: ASOS
+    five_minute: false
+  - id: KNIP
+    name: Jacksonville Naval Air Station
+    state: FL
+    lat: 30.23468
+    lon: -81.67462
+    elev_m: 3
+    distance_km: 29.0
+    bearing_deg: 176
+    network: ASOS
+    five_minute: false
+  - id: KVQQ
+    name: Cecil Airport
+    state: FL
+    lat: 30.21292
+    lon: -81.8707
+    elev_m: 19
+    distance_km: 35.7
+    bearing_deg: 208
+    network: AWOS/other
+    five_minute: false
+  KDTW:
+  - id: KYIP
+    name: Detroit, Willow Run Airport
+    state: MI
+    lat: 42.23667
+    lon: -83.52611
+    elev_m: 218
+    distance_km: 16.1
+    bearing_deg: 272
+    network: ASOS
+    five_minute: true
+  - id: KONZ
+    name: Detroit/Grosse Ile, Grosse Ile Airport
+    state: MI
+    lat: 42.09861
+    lon: -83.16111
+    elev_m: 180
+    distance_km: 20.3
+    bearing_deg: 136
+    network: AWOS/other
+    five_minute: false
+  - id: KDET
+    name: Coleman A Young Municipal Airport
+    state: MI
+    lat: 42.40729
+    lon: -83.00894
+    elev_m: 189
+    distance_km: 32.9
+    bearing_deg: 53
+    network: ASOS
+    five_minute: true
+  - id: KTTF
+    name: Monroe, Custer Airport
+    state: MI
+    lat: 41.94
+    lon: -83.43472
+    elev_m: 188
+    distance_km: 33.5
+    bearing_deg: 195
+    network: AWOS/other
+    five_minute: false
+  - id: KARB
+    name: Ann Arbor, Ann Arbor Municipal Airport
+    state: MI
+    lat: 42.22389
+    lon: -83.74
+    elev_m: 255
+    distance_km: 33.7
+    bearing_deg: 269
+    network: ASOS
+    five_minute: true
+  - id: KVLL
+    name: Troy, Oakland/Troy Airport
+    state: MI
+    lat: 42.54278
+    lon: -83.17778
+    elev_m: 222
+    distance_km: 36.8
+    bearing_deg: 20
+    network: AWOS/other
+    five_minute: false
+  - id: KPTK
+    name: Pontiac, Oakland County International Airport
+    state: MI
+    lat: 42.66306
+    lon: -83.41
+    elev_m: 299
+    distance_km: 48.4
+    bearing_deg: 352
+    network: ASOS
+    five_minute: true
+  KMDW:
+  - id: KORD
+    name: Chicago, Chicago-O'Hare International Airport
+    state: IL
+    lat: 41.97972
+    lon: -87.90444
+    elev_m: 203
+    distance_km: 25.0
+    bearing_deg: 330
+    network: ASOS
+    five_minute: true
+  - id: KIGQ
+    name: Lansing Municipal Airport
+    state: IL
+    lat: 41.54125
+    lon: -87.52822
+    elev_m: 185
+    distance_km: 32.9
+    bearing_deg: 145
+    network: AWOS/other
+    five_minute: false
+  - id: KGYY
+    name: Gary Regional Airport
+    state: IN
+    lat: 41.61212
+    lon: -87.40908
+    elev_m: 178
+    distance_km: 34.5
+    bearing_deg: 124
+    network: AWOS/other
+    five_minute: false
+  - id: KLOT
+    name: Lewis University Airport
+    state: IL
+    lat: 41.60307
+    lon: -88.10164
+    elev_m: 204
+    distance_km: 35.1
+    bearing_deg: 235
+    network: AWOS/other
+    five_minute: false
+  - id: K06C
+    name: Schaumburg Regional Airport
+    state: IL
+    lat: 41.98934
+    lon: -88.10124
+    elev_m: 244
+    distance_km: 36.6
+    bearing_deg: 309
+    network: AWOS/other
+    five_minute: false
+  - id: KPWK
+    name: Chicago / Wheeling, Pal-Waukee Airport
+    state: IL
+    lat: 42.12083
+    lon: -87.90472
+    elev_m: 197
+    distance_km: 39.4
+    bearing_deg: 342
+    network: ASOS
+    five_minute: true
+  - id: KDPA
+    name: Chicago / West Chicago, Dupage Airport
+    state: IL
+    lat: 41.89639
+    lon: -88.25111
+    elev_m: 231
+    distance_km: 42.9
+    bearing_deg: 287
+    network: ASOS
+    five_minute: true
+  - id: KJOT
+    name: Joliet Regional Airport
+    state: IL
+    lat: 41.51755
+    lon: -88.17903
+    elev_m: 174
+    distance_km: 46.0
+    bearing_deg: 230
+    network: AWOS/other
+    five_minute: false
+  KORD:
+  - id: KPWK
+    name: Chicago / Wheeling, Pal-Waukee Airport
+    state: IL
+    lat: 42.12083
+    lon: -87.90472
+    elev_m: 197
+    distance_km: 15.7
+    bearing_deg: 360
+    network: ASOS
+    five_minute: true
+  - id: K06C
+    name: Schaumburg Regional Airport
+    state: IL
+    lat: 41.98934
+    lon: -88.10124
+    elev_m: 244
+    distance_km: 16.3
+    bearing_deg: 274
+    network: AWOS/other
+    five_minute: false
+  - id: KMDW
+    name: Chicago, Chicago Midway Airport
+    state: IL
+    lat: 41.78417
+    lon: -87.75528
+    elev_m: 188
+    distance_km: 25.0
+    bearing_deg: 150
+    network: ASOS
+    five_minute: true
+  - id: KDPA
+    name: Chicago / West Chicago, Dupage Airport
+    state: IL
+    lat: 41.89639
+    lon: -88.25111
+    elev_m: 231
+    distance_km: 30.1
+    bearing_deg: 252
+    network: ASOS
+    five_minute: true
+  - id: KLOT
+    name: Lewis University Airport
+    state: IL
+    lat: 41.60307
+    lon: -88.10164
+    elev_m: 204
+    distance_km: 45.0
+    bearing_deg: 201
+    network: AWOS/other
+    five_minute: false
+  - id: KUGN
+    name: Chicago/Waukegan Regional Airport
+    state: IL
+    lat: 42.42546
+    lon: -87.86339
+    elev_m: 216
+    distance_km: 49.7
+    bearing_deg: 4
+    network: ASOS
+    five_minute: true
+  KMSP:
+  - id: KSTP
+    name: Downtown Holman Field
+    state: MN
+    lat: 44.93237
+    lon: -93.05588
+    elev_m: 213
+    distance_km: 14.7
+    bearing_deg: 68
+    network: ASOS
+    five_minute: true
+  - id: KSGS
+    name: South St. Paul Municipal-Richard E. Flemi
+    state: MN
+    lat: 44.86006
+    lon: -93.03203
+    elev_m: 249
+    distance_km: 15.7
+    bearing_deg: 99
+    network: AWOS/other
+    five_minute: false
+  - id: KFCM
+    name: Minneapolis - Flying Cloud Airport
+    state: MN
+    lat: 44.83217
+    lon: -93.47051
+    elev_m: 276
+    distance_km: 19.9
+    bearing_deg: 254
+    network: ASOS
+    five_minute: true
+  - id: KMIC
+    name: Minneapolis, Crystal Airport
+    state: MN
+    lat: 45.0625
+    lon: -93.35083
+    elev_m: 264
+    distance_km: 22.1
+    bearing_deg: 334
+    network: ASOS
+    five_minute: true
+  - id: KLVN
+    name: Minneapolis, Airlake Airport
+    state: MN
+    lat: 44.62778
+    lon: -93.22806
+    elev_m: 293
+    distance_km: 28.4
+    bearing_deg: 180
+    network: AWOS/other
+    five_minute: false
+  - id: KANE
+    name: Minneapolis / Blaine
+    state: MN
+    lat: 45.14258
+    lon: -93.21272
+    elev_m: 276
+    distance_km: 28.9
+    bearing_deg: 3
+    network: AWOS/other
+    five_minute: false
+  - id: K21D
+    name: Lake Elmo Airport
+    state: MN
+    lat: 45.0002
+    lon: -92.8549
+    elev_m: 282
+    distance_km: 32.2
+    bearing_deg: 66
+    network: AWOS/other
+    five_minute: false
+  - id: KSYN
+    name: Stanton Airfield
+    state: MN
+    lat: 44.47362
+    lon: -93.01448
+    elev_m: 279
+    distance_km: 48.6
+    bearing_deg: 160
+    network: AWOS/other
+    five_minute: false
+  KBNA:
+  - id: KJWN
+    name: John C Tune Airport
+    state: TN
+    lat: 36.18521
+    lon: -86.88331
+    elev_m: 150
+    distance_km: 18.9
+    bearing_deg: 293
+    network: AWOS/other
+    five_minute: false
+  - id: KMQY
+    name: Smyrna, Smyrna Airport
+    state: TN
+    lat: 36.00889
+    lon: -86.52
+    elev_m: 166
+    distance_km: 19.5
+    bearing_deg: 129
+    network: ASOS
+    five_minute: true
+  - id: KM54
+    name: Lebanon Municipal Airport
+    state: TN
+    lat: 36.1904
+    lon: -86.3157
+    elev_m: 179
+    distance_km: 34.5
+    bearing_deg: 77
+    network: AWOS/other
+    five_minute: false
+  - id: KXNX
+    name: Music City Executive Airport
+    state: TN
+    lat: 36.37508
+    lon: -86.40842
+    elev_m: 178
+    distance_km: 38.0
+    bearing_deg: 41
+    network: AWOS/other
+    five_minute: false
+  - id: KMBT
+    name: Murfreesboro Municipal Airport
+    state: TN
+    lat: 35.87866
+    lon: -86.37749
+    elev_m: 187
+    distance_km: 38.7
+    bearing_deg: 134
+    network: AWOS/other
+    five_minute: false
+  KOKC:
+  - id: KPWA
+    name: Oklahoma City, Wiley Post Airport
+    state: OK
+    lat: 35.54111
+    lon: -97.64667
+    elev_m: 396
+    distance_km: 17.5
+    bearing_deg: 346
+    network: ASOS
+    five_minute: true
+  - id: KTIK
+    name: Tinker Air Force Base
+    state: OK
+    lat: 35.41667
+    lon: -97.38333
+    elev_m: 394
+    distance_km: 19.9
+    bearing_deg: 81
+    network: AWOS/other
+    five_minute: false
+  - id: KOUN
+    name: Norman / Max Westheimer
+    state: OK
+    lat: 35.2435
+    lon: -97.4708
+    elev_m: 360
+    distance_km: 20.0
+    bearing_deg: 144
+    network: AWOS/other
+    five_minute: false
+  - id: KRCE
+    name: Clarence E Page Municipal Airport
+    state: OK
+    lat: 35.48808
+    lon: -97.82356
+    elev_m: 413
+    distance_km: 23.1
+    bearing_deg: 299
+    network: AWOS/other
+    five_minute: false
+  - id: KHSD
+    name: Sundance Airport
+    state: OK
+    lat: 35.60183
+    lon: -97.70616
+    elev_m: 364
+    distance_km: 25.6
+    bearing_deg: 338
+    network: AWOS/other
+    five_minute: false
+  - id: KRQO
+    name: El Reno, El Reno Regional Airport
+    state: OK
+    lat: 35.4725
+    lon: -98.00556
+    elev_m: 432
+    distance_km: 37.9
+    bearing_deg: 284
+    network: AWOS/other
+    five_minute: false
+  - id: KCHK
+    name: Chickasha, Chickasha Municipal Airport
+    state: OK
+    lat: 35.09611
+    lon: -97.96611
+    elev_m: 351
+    distance_km: 46.5
+    bearing_deg: 226
+    network: AWOS/other
+    five_minute: false
+  KDFW:
+  - id: KDAL
+    name: Dallas Love Field
+    state: TX
+    lat: 32.85416
+    lon: -96.85506
+    elev_m: 145
+    distance_km: 16.3
+    bearing_deg: 107
+    network: ASOS
+    five_minute: true
+  - id: KADS
+    name: Dallas / Addison Airport
+    state: TX
+    lat: 32.96667
+    lon: -96.83333
+    elev_m: 196
+    distance_km: 19.2
+    bearing_deg: 66
+    network: AWOS/other
+    five_minute: false
+  - id: KGPM
+    name: Grand Prairie, Grand Prairie Municipal Airport
+    state: TX
+    lat: 32.69861
+    lon: -97.04667
+    elev_m: 180
+    distance_km: 22.2
+    bearing_deg: 186
+    network: AWOS/other
+    five_minute: false
+  - id: KGKY
+    name: Arlington Municipal Airport
+    state: TX
+    lat: 32.65829
+    lon: -97.09509
+    elev_m: 179
+    distance_km: 27.5
+    bearing_deg: 194
+    network: ASOS
+    five_minute: true
+  - id: KRBD
+    name: Dallas, Redbird Airport
+    state: TX
+    lat: 32.67583
+    lon: -96.86389
+    elev_m: 201
+    distance_km: 28.7
+    bearing_deg: 149
+    network: ASOS
+    five_minute: true
+  - id: KAFW
+    name: Fort Worth, Fort Worth Alliance Airport
+    state: TX
+    lat: 32.97333
+    lon: -97.31806
+    elev_m: 220
+    distance_km: 28.9
+    bearing_deg: 287
+    network: ASOS
+    five_minute: true
+  - id: KFTW
+    name: Fort Worth, Meacham International Airport
+    state: TX
+    lat: 32.82528
+    lon: -97.36417
+    elev_m: 216
+    distance_km: 33.0
+    bearing_deg: 256
+    network: ASOS
+    five_minute: true
+  - id: KDTO
+    name: Denton Enterprise Airport
+    state: TX
+    lat: 33.20505
+    lon: -97.20061
+    elev_m: 198
+    distance_km: 38.0
+    bearing_deg: 334
+    network: ASOS
+    five_minute: true
+  KDAL:
+  - id: KADS
+    name: Dallas / Addison Airport
+    state: TX
+    lat: 32.96667
+    lon: -96.83333
+    elev_m: 196
+    distance_km: 12.7
+    bearing_deg: 9
+    network: AWOS/other
+    five_minute: false
+  - id: KDFW
+    name: Dallas/Fort Worth International Airport
+    state: TX
+    lat: 32.89743
+    lon: -97.02196
+    elev_m: 165
+    distance_km: 16.3
+    bearing_deg: 287
+    network: ASOS
+    five_minute: true
+  - id: KRBD
+    name: Dallas, Redbird Airport
+    state: TX
+    lat: 32.67583
+    lon: -96.86389
+    elev_m: 201
+    distance_km: 19.8
+    bearing_deg: 182
+    network: ASOS
+    five_minute: true
+  - id: KGPM
+    name: Grand Prairie, Grand Prairie Municipal Airport
+    state: TX
+    lat: 32.69861
+    lon: -97.04667
+    elev_m: 180
+    distance_km: 24.9
+    bearing_deg: 226
+    network: AWOS/other
+    five_minute: false
+  - id: KGKY
+    name: Arlington Municipal Airport
+    state: TX
+    lat: 32.65829
+    lon: -97.09509
+    elev_m: 179
+    distance_km: 31.3
+    bearing_deg: 226
+    network: ASOS
+    five_minute: true
+  - id: KHQZ
+    name: Mesquite, Mesquite Metro Airport
+    state: TX
+    lat: 32.74694
+    lon: -96.53028
+    elev_m: 136
+    distance_km: 32.6
+    bearing_deg: 111
+    network: AWOS/other
+    five_minute: false
+  - id: KF46
+    name: Rockwall Municipal Airport
+    state: TX
+    lat: 32.9322
+    lon: -96.43484
+    elev_m: 172
+    distance_km: 40.2
+    bearing_deg: 77
+    network: AWOS/other
+    five_minute: false
+  - id: KTKI
+    name: McKinney - McKinney National Airport
+    state: TX
+    lat: 33.17778
+    lon: -96.59028
+    elev_m: 178
+    distance_km: 43.6
+    bearing_deg: 34
+    network: ASOS
+    five_minute: true
+  KAUS:
+  - id: KATT
+    name: Austin City Austin Camp Mabry
+    state: TX
+    lat: 30.32079
+    lon: -97.76048
+    elev_m: 200
+    distance_km: 17.2
+    bearing_deg: 333
+    network: ASOS
+    five_minute: false
+  - id: KEDC
+    name: Austin Executive Airport
+    state: TX
+    lat: 30.3925
+    lon: -97.5621
+    elev_m: 188
+    distance_km: 25.9
+    bearing_deg: 26
+    network: AWOS/other
+    five_minute: false
+  - id: KHYI
+    name: San Marcos, San Marcos Municipal Airport
+    state: TX
+    lat: 29.89361
+    lon: -97.86472
+    elev_m: 182
+    distance_km: 36.8
+    bearing_deg: 209
+    network: AWOS/other
+    five_minute: true
+  - id: KRYW
+    name: Lago Vista TX, Rusty Allen Airport
+    state: TX
+    lat: 30.4967
+    lon: -97.9659
+    elev_m: 375
+    distance_km: 44.4
+    bearing_deg: 322
+    network: AWOS/other
+    five_minute: false
+  - id: KT74
+    name: Taylor Municipal Airport
+    state: TX
+    lat: 30.5726
+    lon: -97.4432
+    elev_m: 183
+    distance_km: 48.9
+    bearing_deg: 28
+    network: AWOS/other
+    five_minute: false
+  KSAT:
+  - id: KRND
+    name: Randolph Air Force Base
+    state: TX
+    lat: 29.53333
+    lon: -98.28333
+    elev_m: 232
+    distance_km: 17.4
+    bearing_deg: 90
+    network: AWOS/other
+    five_minute: false
+  - id: KSKF
+    name: San Antonio - Kelly Field
+    state: TX
+    lat: 29.38333
+    lon: -98.58333
+    elev_m: 210
+    distance_km: 20.3
+    bearing_deg: 215
+    network: AWOS/other
+    five_minute: false
+  - id: KSSF
+    name: San Antonio, Stinson Municipal Airport
+    state: TX
+    lat: 29.33889
+    lon: -98.47167
+    elev_m: 175
+    distance_km: 21.6
+    bearing_deg: 182
+    network: ASOS
+    five_minute: true
+  - id: K5C1
+    name: San Antonio Boerne Stage Field
+    state: TX
+    lat: 29.7239
+    lon: -98.6946
+    elev_m: 422
+    distance_km: 30.8
+    bearing_deg: 314
+    network: AWOS/other
+    five_minute: false
+  - id: KCVB
+    name: Castroville Municipal Airport
+    state: TX
+    lat: 29.34192
+    lon: -98.8509
+    elev_m: 235
+    distance_km: 43.1
+    bearing_deg: 241
+    network: AWOS/other
+    five_minute: false
+  - id: KBAZ
+    name: New Braunfels National Airport
+    state: TX
+    lat: 29.70575
+    lon: -98.04322
+    elev_m: 201
+    distance_km: 45.0
+    bearing_deg: 65
+    network: ASOS
+    five_minute: true
+  KHOU:
+  - id: KEFD
+    name: Houston / Ellington
+    state: TX
+    lat: 29.6
+    lon: -95.16667
+    elev_m: 10
+    distance_km: 11.9
+    bearing_deg: 110
+    network: AWOS/other
+    five_minute: false
+  - id: KLVJ
+    name: Houston, Pearland Regional Airport
+    state: TX
+    lat: 29.52111
+    lon: -95.24194
+    elev_m: 13
+    distance_km: 13.5
+    bearing_deg: 163
+    network: ASOS
+    five_minute: true
+  - id: KMCJ
+    name: John Dunn Helistop
+    state: TX
+    lat: 29.714
+    lon: -95.395
+    elev_m: 69
+    distance_km: 13.8
+    bearing_deg: 308
+    network: AWOS/other
+    five_minute: false
+  - id: KT41
+    name: La Porte Municipal Airport
+    state: TX
+    lat: 29.6693
+    lon: -95.0642
+    elev_m: 8
+    distance_km: 21.4
+    bearing_deg: 80
+    network: AWOS/other
+    five_minute: false
+  - id: KAXH
+    name: Houston Southwest Airport
+    state: TX
+    lat: 29.50613
+    lon: -95.47692
+    elev_m: 21
+    distance_km: 23.8
+    bearing_deg: 232
+    network: AWOS/other
+    five_minute: false
+  - id: KSGR
+    name: Houston, Sugar Land Municipal / Hull Field Airport
+    state: TX
+    lat: 29.62222
+    lon: -95.65667
+    elev_m: 25
+    distance_km: 36.2
+    bearing_deg: 267
+    network: ASOS
+    five_minute: true
+  - id: KIAH
+    name: Houston Intercontinental Airport
+    state: TX
+    lat: 29.9844
+    lon: -95.36074
+    elev_m: 27
+    distance_km: 39.3
+    bearing_deg: 349
+    network: ASOS
+    five_minute: true
+  KSDF:
+  - id: KLOU
+    name: Louisville, Bowman Field Airport
+    state: KY
+    lat: 38.22778
+    lon: -85.66361
+    elev_m: 166
+    distance_km: 8.7
+    bearing_deg: 47
+    network: ASOS
+    five_minute: true
+  - id: KJVY
+    name: Clark Regional Airport
+    state: IN
+    lat: 38.36661
+    lon: -85.73814
+    elev_m: 145
+    distance_km: 21.4
+    bearing_deg: 360
+    network: AWOS/other
+    five_minute: false
+  - id: KFTK
+    name: Fort Knox
+    state: KY
+    lat: 37.9
+    lon: -85.96667
+    elev_m: 230
+    distance_km: 36.5
+    bearing_deg: 214
+    network: AWOS/other
+    five_minute: false
+  - id: KBRY
+    name: Samuels Field Airport
+    state: KY
+    lat: 37.81433
+    lon: -85.49964
+    elev_m: 204
+    distance_km: 45.1
+    bearing_deg: 153
+    network: AWOS/other
+    five_minute: false
+  KDEN:
+  - id: KCFO
+    name: Colorado Air and Space Port Airport
+    state: CO
+    lat: 39.78419
+    lon: -104.53764
+    elev_m: 1681
+    distance_km: 12.3
+    bearing_deg: 124
+    network: AWOS/other
+    five_minute: false
+  - id: KBKF
+    name: Buckley Space Force Base
+    state: CO
+    lat: 39.71331
+    lon: -104.75806
+    elev_m: 1700
+    distance_km: 17.2
+    bearing_deg: 210
+    network: AWOS/other
+    five_minute: false
+  - id: KAPA
+    name: Denver - Centennial Airport
+    state: CO
+    lat: 39.55991
+    lon: -104.84841
+    elev_m: 1789
+    distance_km: 35.9
+    bearing_deg: 207
+    network: ASOS
+    five_minute: true
+  - id: KEIK
+    name: Erie Municipal Airport
+    state: CO
+    lat: 40.01169
+    lon: -105.05033
+    elev_m: 1550
+    distance_km: 38.3
+    bearing_deg: 299
+    network: AWOS/other
+    five_minute: false
+  - id: KBJC
+    name: Broomfield / Jeffco
+    state: CO
+    lat: 39.90085
+    lon: -105.10417
+    elev_m: 1692
+    distance_km: 38.7
+    bearing_deg: 279
+    network: AWOS/other
+    five_minute: false
+  KBKF:
+  - id: KDEN
+    name: Denver, Denver International Airport
+    state: CO
+    lat: 39.84658
+    lon: -104.65622
+    elev_m: 1647
+    distance_km: 17.2
+    bearing_deg: 30
+    network: ASOS
+    five_minute: true
+  - id: KAPA
+    name: Denver - Centennial Airport
+    state: CO
+    lat: 39.55991
+    lon: -104.84841
+    elev_m: 1789
+    distance_km: 18.7
+    bearing_deg: 204
+    network: ASOS
+    five_minute: true
+  - id: KCFO
+    name: Colorado Air and Space Port Airport
+    state: CO
+    lat: 39.78419
+    lon: -104.53764
+    elev_m: 1681
+    distance_km: 20.4
+    bearing_deg: 67
+    network: AWOS/other
+    five_minute: false
+  - id: KBJC
+    name: Broomfield / Jeffco
+    state: CO
+    lat: 39.90085
+    lon: -105.10417
+    elev_m: 1692
+    distance_km: 36.2
+    bearing_deg: 305
+    network: AWOS/other
+    five_minute: false
+  - id: KEIK
+    name: Erie Municipal Airport
+    state: CO
+    lat: 40.01169
+    lon: -105.05033
+    elev_m: 1550
+    distance_km: 41.5
+    bearing_deg: 323
+    network: AWOS/other
+    five_minute: false
+  KPHX:
+  - id: KSDL
+    name: Scottsdale Airport
+    state: AZ
+    lat: 33.61235
+    lon: -111.92316
+    elev_m: 436
+    distance_km: 21.8
+    bearing_deg: 20
+    network: ASOS
+    five_minute: true
+  - id: KCHD
+    name: Chandler, Chandler Municipal Airport
+    state: AZ
+    lat: 33.26917
+    lon: -111.81111
+    elev_m: 379
+    distance_km: 25.1
+    bearing_deg: 135
+    network: AWOS/other
+    five_minute: false
+  - id: KFFZ
+    name: Mesa / Falcon Field
+    state: AZ
+    lat: 33.46667
+    lon: -111.73333
+    elev_m: 424
+    distance_km: 25.4
+    bearing_deg: 80
+    network: ASOS
+    five_minute: true
+  - id: KGEU
+    name: Glendale, Glendale Municipal Airport
+    state: AZ
+    lat: 33.52722
+    lon: -112.29528
+    elev_m: 325
+    distance_km: 29.2
+    bearing_deg: 292
+    network: AWOS/other
+    five_minute: false
+  - id: KDVT
+    name: Phoenix, Phoenix-Deer Valley Municipal Airport
+    state: AZ
+    lat: 33.69026
+    lon: -112.06618
+    elev_m: 453
+    distance_km: 29.8
+    bearing_deg: 349
+    network: ASOS
+    five_minute: true
+  - id: KIWA
+    name: Phoenix-Mesa Gateway Airport
+    state: AZ
+    lat: 33.31667
+    lon: -111.65
+    elev_m: 421
+    distance_km: 35.1
+    bearing_deg: 111
+    network: AWOS/other
+    five_minute: false
+  - id: KGYR
+    name: Goodyear Municipal
+    state: AZ
+    lat: 33.41667
+    lon: -112.38333
+    elev_m: 295
+    distance_km: 35.3
+    bearing_deg: 268
+    network: AWOS/other
+    five_minute: false
+  - id: KLUF
+    name: Luke Air Force Base / Phoenix
+    state: AZ
+    lat: 33.53333
+    lon: -112.38333
+    elev_m: 332
+    distance_km: 37.1
+    bearing_deg: 289
+    network: AWOS/other
+    five_minute: false
+  KLAX:
+  - id: KHHR
+    name: Hawthorne, Hawthorne Municipal Airport
+    state: CA
+    lat: 33.92361
+    lon: -118.33194
+    elev_m: 19
+    distance_km: 5.5
+    bearing_deg: 107
+    network: ASOS
+    five_minute: true
+  - id: KSMO
+    name: Santa Monica, Santa Monica Municipal Airport
+    state: CA
+    lat: 34.01583
+    lon: -118.45139
+    elev_m: 53
+    distance_km: 10.4
+    bearing_deg: 326
+    network: ASOS
+    five_minute: true
+  - id: KTOA
+    name: Torrance, Zamperini Field Airport
+    state: CA
+    lat: 33.8
+    lon: -118.33333
+    elev_m: 31
+    distance_km: 16.2
+    bearing_deg: 162
+    network: AWOS/other
+    five_minute: false
+  - id: KFHM
+    name: Los Angeles Downtown
+    state: CA
+    lat: 34.0677
+    lon: -118.2417
+    elev_m: null
+    distance_km: 19.8
+    bearing_deg: 43
+    network: AWOS/other
+    five_minute: false
+  - id: KLGB
+    name: Long Beach, Long Beach Airport
+    state: CA
+    lat: 33.81167
+    lon: -118.14639
+    elev_m: 17
+    distance_km: 26.4
+    bearing_deg: 122
+    network: ASOS
+    five_minute: true
+  - id: KBUR
+    name: Burbank - Bob Hope Airport
+    state: CA
+    lat: 34.19967
+    lon: -118.36538
+    elev_m: 222
+    distance_km: 29.2
+    bearing_deg: 4
+    network: ASOS
+    five_minute: true
+  - id: KVNY
+    name: Van Nuys, Van Nuys Airport
+    state: CA
+    lat: 34.2125
+    lon: -118.49083
+    elev_m: 243
+    distance_km: 31.9
+    bearing_deg: 343
+    network: ASOS
+    five_minute: true
+  - id: KWHP
+    name: Los Angeles, Whiteman Airport
+    state: CA
+    lat: 34.25
+    lon: -118.4
+    elev_m: 306
+    distance_km: 34.7
+    bearing_deg: 358
+    network: AWOS/other
+    five_minute: false
+  KSFO:
+  - id: KSQL
+    name: San Carlos Airport
+    state: CA
+    lat: 37.51667
+    lon: -122.25
+    elev_m: 1
+    distance_km: 15.3
+    bearing_deg: 138
+    network: AWOS/other
+    five_minute: false
+  - id: KHAF
+    name: Half Moon Bay Airport
+    state: CA
+    lat: 37.5136
+    lon: -122.4996
+    elev_m: 20
+    distance_km: 16.7
+    bearing_deg: 225
+    network: AWOS/other
+    five_minute: false
+  - id: KOAK
+    name: San Francisco Bay Oakland International Airport
+    state: CA
+    lat: 37.72126
+    lon: -122.22115
+    elev_m: 3
+    distance_km: 17.0
+    bearing_deg: 48
+    network: ASOS
+    five_minute: true
+  - id: KHWD
+    name: Hayward, Hayward Air Terminal
+    state: CA
+    lat: 37.66083
+    lon: -122.11833
+    elev_m: 14
+    distance_km: 22.2
+    bearing_deg: 78
+    network: ASOS
+    five_minute: true
+  - id: KPAO
+    name: Palo Alto Airport
+    state: CA
+    lat: 37.46667
+    lon: -122.11667
+    elev_m: 2
+    distance_km: 27.8
+    bearing_deg: 128
+    network: AWOS/other
+    five_minute: false
+  - id: KNUQ
+    name: Mountain View, Moffett Field
+    state: CA
+    lat: 37.40583
+    lon: -122.04806
+    elev_m: 10
+    distance_km: 36.7
+    bearing_deg: 130
+    network: AWOS/other
+    five_minute: false
+  - id: KSJC
+    name: San Jose, San Jose International Airport
+    state: CA
+    lat: 37.35917
+    lon: -121.92417
+    elev_m: 18
+    distance_km: 48.5
+    bearing_deg: 126
+    network: ASOS
+    five_minute: true
+  - id: KLVK
+    name: Livermore, Livermore Municipal Airport
+    state: CA
+    lat: 37.69278
+    lon: -121.81444
+    elev_m: 121
+    distance_km: 49.2
+    bearing_deg: 80
+    network: ASOS
+    five_minute: true
+  KSEA:
+  - id: KRNT
+    name: Renton Municipal Airport
+    state: WA
+    lat: 47.49509
+    lon: -122.21437
+    elev_m: 7
+    distance_km: 9.3
+    bearing_deg: 53
+    network: ASOS
+    five_minute: true
+  - id: KBFI
+    name: Boeing Field - King County International Airport
+    state: WA
+    lat: 47.54548
+    lon: -122.3147
+    elev_m: 6
+    distance_km: 11.2
+    bearing_deg: 360
+    network: ASOS
+    five_minute: true
+  - id: KTIW
+    name: Tacoma, Tacoma Narrows Airport
+    state: WA
+    lat: 47.2675
+    lon: -122.57611
+    elev_m: 96
+    distance_km: 27.9
+    bearing_deg: 225
+    network: ASOS
+    five_minute: true
+  - id: KPWT
+    name: Bremerton, Bremerton National Airport
+    state: WA
+    lat: 47.5
+    lon: -122.75
+    elev_m: 134
+    distance_km: 33.4
+    bearing_deg: 281
+    network: AWOS/other
+    five_minute: true
+  - id: KTCM
+    name: Tacoma / McChord Air Force Base
+    state: WA
+    lat: 47.15
+    lon: -122.48333
+    elev_m: 98
+    distance_km: 35.2
+    bearing_deg: 201
+    network: AWOS/other
+    five_minute: false
+  - id: KPLU
+    name: Pierce County-Thun Field
+    state: WA
+    lat: 47.104
+    lon: -122.287
+    elev_m: 164
+    distance_km: 37.9
+    bearing_deg: 177
+    network: AWOS/other
+    five_minute: false
+  - id: KGRF
+    name: Fort Lewis / Gray U. S. Army Airfield
+    state: WA
+    lat: 47.11667
+    lon: -122.55
+    elev_m: 92
+    distance_km: 40.6
+    bearing_deg: 206
+    network: AWOS/other
+    five_minute: false
+  KLAS:
+  - id: KHND
+    name: Las Vegas - Henderson Executive Airport
+    state: NV
+    lat: 35.97665
+    lon: -115.13221
+    elev_m: 740
+    distance_km: 11.0
+    bearing_deg: 165
+    network: AWOS/other
+    five_minute: true
+  - id: KVGT
+    name: Las Vegas, North Las Vegas Airport
+    state: NV
+    lat: 36.21205
+    lon: -115.19395
+    elev_m: 667
+    distance_km: 15.8
+    bearing_deg: 350
+    network: ASOS
+    five_minute: true
+  - id: KLSV
+    name: Nellis Air Force Base
+    state: NV
+    lat: 36.23333
+    lon: -115.03333
+    elev_m: 570
+    distance_km: 21.4
+    bearing_deg: 33
+    network: AWOS/other
+    five_minute: false
+  - id: KBVU
+    name: Boulder City Municipal Airport
+    state: NV
+    lat: 35.9475
+    lon: -114.8611
+    elev_m: 671
+    distance_km: 30.5
+    bearing_deg: 117
+    network: AWOS/other
+    five_minute: false

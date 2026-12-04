@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # v2 Phase 9: 5-minute HFMETAR from the owner's LDM API (infra/ldm/README.md). Off until the
     # owner flips HF_INGEST_ENABLED after the deploy; the token only ever goes over HTTPS.
     hf_ingest_enabled: bool = False
+    # v3 Phase 12: also fetch the reviewed neighbours (METAR + 5-minute). Needs data/nearby.yaml
+    # `approved: true` as well; both off until the owner approves docs/nearby-review.md.
+    nearby_ingest_enabled: bool = False
     ldm_api_base_url: str = ""  # e.g. https://ldm.getedgefront.com
     madis_api_token: str = ""
     hf_poll_seconds: int = 60
