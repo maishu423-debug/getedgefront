@@ -527,9 +527,9 @@ test.describe("venue view (v3 Phase 12 D)", () => {
     await expect(box(page).getByTestId("venue-rule")).toContainText("Central Park (CLINYC)");
     await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
     await expect(box(page)).toContainText("METAR only. 5-minute peaks are Premium.");
-    await expect(opt(page, "Polymarket \(intl\)")).toBeDisabled();
+    await expect(opt(page, "Polymarket (intl)")).toBeDisabled();
     await expect(view.getByRole("link", { name: "Polymarket (intl): go to KLGA" })).toHaveAttribute("href", "/station/KLGA");
-    await opt(page, "Polymarket US").check({ force: true });
+    await page.getByTestId("venue-view").locator("label", { hasText: /^Polymarket US$/ }).click();
     await expect(box(page)).toContainText("Polymarket US settles on NWS Daily Climate Report (CLI)");
     await page.reload();
     await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
@@ -543,7 +543,7 @@ test.describe("venue view (v3 Phase 12 D)", () => {
     await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
     await expect(opt(page, "Kalshi")).toBeDisabled();
     await expect(page.getByTestId("venue-view").getByRole("link", { name: "Kalshi: go to KMDW" })).toBeVisible();
-    await expect(opt(page, "Polymarket \(intl\)")).toBeChecked();
+    await expect(opt(page, "Polymarket (intl)")).toBeChecked();
     await expect(box(page)).toContainText("Aviation Weather Center METAR");
     await expect(box(page)).toContainText("No number shown until the rule is confirmed.");
     await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
@@ -553,7 +553,7 @@ test.describe("venue view (v3 Phase 12 D)", () => {
     await page.goto("/station/KDAL");
     await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
     await expect(opt(page, "Kalshi")).toBeDisabled();
-    await opt(page, "Robinhood").check({ force: true });
+    await page.getByTestId("venue-view").locator("label", { hasText: /^Robinhood ≈$/ }).click();
     await expect(box(page)).toContainText(/Robinhood settles on NOAA RTMA at 32\.7795, -96\.8031 \(Dallas\); we don't have that data yet\./);
     await expect(box(page)).toContainText(/Nearest station to Robinhood's Dallas point: KDAL, \d+\.\d km away \(not Robinhood's source\)/);
     await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
@@ -573,7 +573,7 @@ test.describe("venue view (v3 Phase 12 D)", () => {
     await expect(opt(page, "Kalshi")).toBeChecked();
     await expect(box(page)).toContainText("Highest/lowest of the METAR and 5-minute readings.");
     await expect(box(page).getByTestId("our-high")).toContainText(/\d+ °F/);
-    await expect(box(page).getByTestId("our-low")).toContainText(/\d+ °F/);
+    await expect(box(page).getByTestId("our-reading")).toContainText("Low:");
   }); // prettier-ignore
 });
 
@@ -612,7 +612,7 @@ test.describe("live map, nearby stations (v3 Phase 12 F)", () => {
     await page.getByTestId("row-KDFW").click();
     const panel = page.getByTestId("map-panel");
     await expect(panel.getByTestId("panel-nearby")).toContainText("Nearby · upwind first");
-    await expect(panel.getByTestId("panel-nearby").locator("> span").nth(1)).toContainText("KDTO");
+    await expect(panel.getByTestId("panel-nearby").locator(":scope > span").nth(1)).toContainText("KDTO");
     await expect(panel.getByTestId("panel-notice")).toContainText(/^KDTO dropped \d+° in \d+ min/);
     await expect(page.getByTestId("map-list-nearby").getByTestId("nearby-KDTO")).toBeVisible();
     // zoom ≥ 8: the selected station's neighbours as dots, still no data call

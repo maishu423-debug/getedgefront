@@ -645,7 +645,7 @@ function LayersMenu({ nearby, onNearby }: { nearby: boolean; onNearby: (on: bool
       </button>
       {open ? (
         <div id="map-layers" role="group" aria-label="Map layers" data-testid="map-layers"
-          className="absolute top-full right-0 z-20 mt-1.5 flex w-[220px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface p-2 shadow-[0_8px_24px_rgba(16,26,28,.16)]">
+          className="absolute top-full left-0 z-20 sm:right-0 sm:left-auto mt-1.5 flex w-[220px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface p-2 shadow-[0_8px_24px_rgba(16,26,28,.16)]">
           <label className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[7px] px-2 text-[13px] hover:bg-[#F1F4F1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/50">
             <input type="checkbox" role="switch" checked={nearby} onChange={(e) => onNearby(e.target.checked)} className="size-4 accent-[#0A6E69]" />
             Nearby stations
