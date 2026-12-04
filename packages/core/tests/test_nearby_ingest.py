@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -148,8 +149,6 @@ def test_metar_ingest_stores_neighbour_reports(
 ) -> None:
     """Regression (2026-12-04, production): neighbours were fetched but dropped as unknown
     stations, because the store step only accepted active (settlement) stations."""
-    from datetime import UTC, datetime
-
     from sqlalchemy import func, select
 
     from edgefront_core import metar_ingest
@@ -176,3 +175,55 @@ def test_metar_ingest_stores_neighbour_reports(
         assert (res.fetched, stored) == (0, 0)
     assert events == 0  # high/low events are for settlement stations only
     assert res.events_added == 0
+
+
+class WindowedAwc:
+    """aviationweather.gov with its time window: `date` (end, default now) and `hours`, both
+    ends included, newest first, at most 400 reports. Stations report every `every` minutes."""
+
+    def __init__(self, every: dict[str, int], now: datetime, cap: int = RESPONSE_CAP) -> None:
+        self.every = every
+        self.now = now
+        self.cap = cap
+        self.calls: list[dict[str, str]] = []
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        p = dict(request.url.params)
+        self.calls.append(p)
+        end = (
+            datetime.strptime(p["date"], "%Y%m%d_%H%M").replace(tzinfo=UTC)
+            if "date" in p
+            else self.now
+        )
+        start = end - timedelta(hours=int(p["hours"]))
+        out = []
+        for sid in p["ids"].split(","):
+            t = self.now.replace(minute=self.now.minute - self.now.minute % self.every[sid])
+            while t >= start:
+                if t <= end:
+                    out.append(
+                        {
+                            "icaoId": sid,
+                            "obsTime": int(t.timestamp()),
+                            "rawOb": f"{sid} {t:%d%H%M}Z",
+                        }
+                    )
+                t -= timedelta(minutes=self.every[sid])
+        out.sort(key=lambda r: -int(str(r["obsTime"])))
+        return httpx.Response(200, json=out[: self.cap])
+
+
+def test_five_minute_station_backfill_is_split_by_time(caplog: pytest.LogCaptureFixture) -> None:
+    """Production 2026-12-04: KFHM reports every 5 minutes, so 36 h is ~430 reports and a single-
+    station request came back cut at 400. Its window is now halved by time until nothing is cut."""
+    now = datetime(2026, 12, 4, 17, 52, tzinfo=UTC)
+    fake = WindowedAwc({"KFHM": 5, "KDTO": 60}, now)
+    with httpx.Client(transport=httpx.MockTransport(fake.handler)) as c:
+        got = fetch_metars(c, ["KDTO", "KFHM"], 36, sleep=lambda _s: None, now=lambda: now)
+    full = WindowedAwc({"KFHM": 5, "KDTO": 60}, now, cap=10_000)  # what an uncapped API returns
+    with httpx.Client(transport=httpx.MockTransport(full.handler)) as c:
+        want = fetch_metars(c, ["KDTO", "KFHM"], 36, sleep=lambda _s: None, now=lambda: now)
+    assert len([w for w in want if w["icaoId"] == "KFHM"]) == 36 * 12  # > 400: would be cut
+    assert {(g["icaoId"], g["rawOb"]) for g in got} == {(w["icaoId"], w["rawOb"]) for w in want}
+    assert any("date" in call for call in fake.calls)  # the time split was used
+    assert "at cap" not in caplog.text

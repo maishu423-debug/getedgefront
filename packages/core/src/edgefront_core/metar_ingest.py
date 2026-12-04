@@ -59,29 +59,39 @@ def fetch_metars(
     hours: int,
     *,
     sleep: Callable[[float], None] = time.sleep,
+    end: datetime | None = None,
+    now: Callable[[], datetime] = utcnow,
 ) -> list[dict[str, Any]]:
-    """All reports for `ids` over `hours`, splitting batches that hit the 400-report cap."""
+    """All reports for `ids` over the `hours` before `end` (default: now), splitting any request
+    that hits the 400-report cap: by station first, then a single station's window by time
+    (KFHM reports every 5 minutes: 36 h is ~430 reports). Halves may share an edge report;
+    store_reports skips the duplicate."""
     if not ids:
         return []
-    r = get_with_retry(
-        client,
-        METAR_URL,
-        params={"ids": ",".join(ids), "format": "json", "hours": str(hours)},
-        sleep=sleep,
-    )
+    params = {"ids": ",".join(ids), "format": "json", "hours": str(hours)}
+    if end is not None:
+        params["date"] = end.astimezone(UTC).strftime("%Y%m%d_%H%M")
+    r = get_with_retry(client, METAR_URL, params=params, sleep=sleep)
     if r.status_code == 204:
         return []
     r.raise_for_status()
     data = r.json()
     if not isinstance(data, list):
         raise ValueError("metar: expected a JSON list")
-    if len(data) >= RESPONSE_CAP and len(ids) > 1:
+    if len(data) < RESPONSE_CAP:
+        return data
+    if len(ids) > 1:
         mid = len(ids) // 2
-        return fetch_metars(client, ids[:mid], hours, sleep=sleep) + fetch_metars(
-            client, ids[mid:], hours, sleep=sleep
+        return fetch_metars(client, ids[:mid], hours, sleep=sleep, end=end, now=now) + fetch_metars(
+            client, ids[mid:], hours, sleep=sleep, end=end, now=now
         )
-    if len(data) >= RESPONSE_CAP:
-        log.warning("metar response at cap for a single station", extra={"ids": list(ids)})
+    if hours > 1:
+        stop = end or now().replace(second=0, microsecond=0) + timedelta(minutes=1)
+        recent = hours - hours // 2
+        return fetch_metars(client, ids, recent, sleep=sleep, end=stop, now=now) + fetch_metars(
+            client, ids, hours // 2, sleep=sleep, end=stop - timedelta(hours=recent), now=now
+        )
+    log.warning("metar response at cap for a single station", extra={"ids": list(ids)})
     return data
 
 
@@ -323,7 +333,7 @@ def run_metar_ingest(
             h = hours or choose_hours(health.last_success_at if health else None, attempt_at)
         items: list[dict[str, Any]] = []
         for batch in plan_batches(ids, h):
-            items += fetch_metars(client, batch, h, sleep=sleep)
+            items += fetch_metars(client, batch, h, sleep=sleep, now=now)
         fetched_at = now()
         with session_scope(factory) as s:
             res = store_reports(s, items, fetched_at, station_ids=ids)
