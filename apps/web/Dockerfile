@@ -9,8 +9,9 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY apps/web/package.json apps/web/package.json
 RUN pnpm install --frozen-lockfile --filter @edgefront/web...
 COPY apps/web apps/web
-# Station registry copy for generateStaticParams + the 404 check (build never needs the API).
-COPY data/stations.yaml data/stations.yaml
+# Registry copies for the build (scripts/gen-stations.mjs; the build never needs the API):
+# stations (generateStaticParams + the 404 check), neighbours (v3 Phase 12), venue mapping.
+COPY data/stations.yaml data/nearby.yaml data/venues.json data/
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @edgefront/web build
 

@@ -72,8 +72,10 @@ def test_board(loaded: Engine) -> None:
     assert nyc["high_so_far"]["value_f"] >= nyc["latest"]["temp_f"]
     assert nyc["climate_day"]["date"] == "2026-11-24"
     assert nyc["climate_day"]["start"] == "2026-11-24T05:00:00Z"
-    assert {v["venue"] for v in nyc["venues"]} == {"kalshi"}
-    assert all(v["verified"] is False for r in rows.values() for v in r["venues"])
+    # v3 Phase 12 (docs/venues.md): Kalshi and Polymarket US settle on Central Park; Robinhood's
+    # NOAA RTMA point is nearest to it; Polymarket (intl) uses LaGuardia
+    assert {v["venue"] for v in nyc["venues"]} == {"kalshi", "polymarket_us", "robinhood"}
+    assert all(v["verified"] is True for r in rows.values() for v in r["venues"])
     assert rows["KPHX"]["zone_group"] == "Mountain"
     assert rows["KSDF"]["zone_group"] == "Eastern"
     assert rows["KLAX"]["zone_group"] == "Pacific"
@@ -98,9 +100,13 @@ def test_board_high_so_far_matches_reports(loaded: Engine) -> None:
 
 def test_board_venue_filter(loaded: Engine) -> None:
     rows = client(loaded).get("/api/v1/stations?venue=polymarket").json()["stations"]
+    # either Polymarket: polymarket.com (METAR stations) or Polymarket US (CLI stations)
     assert {r["id"] for r in rows} == {
-        "KLGA", "KATL", "KMIA", "KORD", "KDAL", "KAUS", "KHOU", "KBKF", "KLAX", "KSEA",
+        "KLGA", "KATL", "KMIA", "KORD", "KDAL", "KAUS", "KHOU", "KDEN", "KLAX", "KSEA", "KSFO",
+        "KNYC", "KMDW", "KPHL",
     }  # fmt: skip
+    us = client(loaded).get("/api/v1/stations?venue=polymarket_us").json()["stations"]
+    assert {r["id"] for r in us} == {"KNYC", "KSFO", "KMIA", "KMDW", "KLAX", "KPHL"}
     assert client(loaded).get("/api/v1/stations?venue=nope").status_code == 422
 
 
@@ -117,7 +123,7 @@ def test_station_meta_and_404(loaded: Engine) -> None:
     st = c.get("/api/v1/stations/knyc").json()["station"]
     assert st["id"] == "KNYC"
     assert st["name"] == "New York · Central Park"
-    assert st["venues_verified"] is False
+    assert st["venues_verified"] is True
     assert st["local_time"].endswith("-05:00")
     assert c.get("/api/v1/stations/KZZZ").status_code == 404
     assert c.get("/api/v1/stations/K!@#").status_code in (404, 422)

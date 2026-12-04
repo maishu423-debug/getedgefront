@@ -49,3 +49,27 @@ export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 }
+
+/**
+ * 30-minute change (v3 Phase 12 F): five fixed bins around zero, °F (rounded change). Same rule:
+ * white numbers on every colour at ≥ 4.5:1, and the signed number is always printed.
+ */
+export const CHANGE_BINS: Bin[] = [
+  { label: "≤ −5", from: -Infinity, color: "#1D4F8A" },
+  { label: "−4 to −2", from: -4, color: "#2A5BA8" },
+  { label: "−1 to +1", from: -1, color: "#3A4644" },
+  { label: "+2 to +4", from: 2, color: "#A84A05" },
+  { label: "≥ +5", from: 5, color: "#9E1B2B" },
+];
+
+export function changeBinFor(f: number): Bin {
+  let out = CHANGE_BINS[0]!;
+  for (const b of CHANGE_BINS) if (f >= b.from) out = b;
+  return out;
+}
+
+/** Signed whole degrees with a real minus sign: "−3°", "+2°", "0°". */
+export function fmtChange(fRounded: number): string {
+  if (fRounded === 0) return "0°";
+  return `${fRounded > 0 ? "+" : "−"}${Math.abs(fRounded)}°`;
+}

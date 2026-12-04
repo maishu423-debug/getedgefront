@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EdgeFront — Station page v3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F5F2}
+a{color:#0A6E69}a:hover{color:#064F4B}
+.tab{font:500 13px Inter,sans-serif;padding:8px 12px;min-height:36px;border:0;background:transparent;color:#4A5552;border-radius:7px;cursor:pointer;white-space:nowrap}
+.tab:hover{color:#101A1C}
+.tab.on{background:#FFFFFF;color:#101A1C;box-shadow:0 1px 2px rgba(16,26,28,.14)}
+.tgl{font:500 13px Inter,sans-serif;padding:8px 14px;min-height:36px;border:1px solid #CFD5D1;border-radius:8px;background:#FFFFFF;color:#2A3533;cursor:pointer;white-space:nowrap}
+.tgl.on{background:#101A1C;border-color:#101A1C;color:#FFFFFF}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:0 20px;border-radius:10px;font:600 15px Inter,sans-serif;cursor:pointer;text-decoration:none;box-sizing:border-box}
+.btn.primary{background:#0A6E69;color:#FFFFFF;border:0}
+.btn.primary:hover{background:#064F4B;color:#FFFFFF}
+.btn.dark{background:#101A1C;color:#FFFFFF;border:0}
+.btn.ghost{background:#FFFFFF;color:#101A1C;border:1px solid #CFD5D1}
+.btn.ghost:hover{background:#F7F8F6;color:#101A1C}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font:600 13px Inter,sans-serif;color:#2A3533}
+.field input{height:46px;box-sizing:border-box;padding:0 14px;border:1px solid #CFD5D1;border-radius:10px;background:#FFFFFF;font:400 15px Inter,sans-serif;color:#101A1C}
+.tbl{width:100%;border-collapse:collapse;font:400 14px Inter,sans-serif;color:#101A1C}
+.tbl th{font:600 11px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#56625F;text-align:left;padding:12px 16px;border-bottom:1px solid #DDE1DC;background:#FAFBF9}
+.tbl td{padding:12px 16px;border-bottom:1px solid #ECEFEC}
+.mono{font-family:'JetBrains Mono',monospace}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 11px Inter,sans-serif;letter-spacing:.04em;padding:4px 9px;border-radius:999px}
+.card{background:#FFFFFF;border:1px solid #DDE1DC;border-radius:16px}
+.lbl{font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#56625F}
+</style>
+</helmet>
+<div style="font-family: Inter, sans-serif; color: #101A1C; background: #F4F5F2; min-height: 100%">
+<header style="background: #FFFFFF; border-bottom: 1px solid #DDE1DC">
+<div style="max-width: 1280px; margin: 0 auto; padding: 12px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px">
+<a href="Home.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #101A1C">
+<svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M1 17 C9 17 11 7 17 7 S25 17 33 17" fill="none" stroke="#0A6E69" stroke-width="2.4" stroke-linecap="round"></path><path d="M7 14.6 L10.6 10.2 L12.4 15.2 Z M15.2 7.4 L19.4 3.6 L19.8 8.6 Z M23.4 11.2 L28 8.8 L26.8 14 Z" fill="#0A6E69"></path></svg>
+<span style="font: 700 20px 'Space Grotesk', sans-serif; letter-spacing: -0.02em">EdgeFront</span>
+</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-left: auto">
+<a href="Home.dc.html" style="padding: 10px 12px; font-size: 14px; text-decoration: none; color: #4A5552">Stations</a>
+<a href="Map.dc.html" style="padding: 10px 12px; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; color: #4A5552">Map</a>
+<a href="#sources" style="padding: 10px 12px; font-size: 14px; text-decoration: none; color: #4A5552">Sources</a>
+<a href="Pricing.dc.html" style="padding: 10px 12px; font-size: 14px; text-decoration: none; color: #4A5552">Pricing</a>
+<span style="display: inline-flex; align-items: center; gap: 6px; font: 600 11px Inter, sans-serif; letter-spacing: .05em; padding: 5px 10px; border-radius: 999px; background: #E6F2F1; color: #064F4B; margin-left: 8px">PREMIUM</span>
+<a href="Account.dc.html" aria-label="Account" style="display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: #101A1C; color: #FFFFFF; font: 600 14px Inter, sans-serif; text-decoration: none; margin-left: 6px">JD</a>
+</nav>
+</div>
+</header>
+<main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 56px; display: flex; flex-direction: column; gap: 20px">
+
+<p style="margin: 0; font-size: 12.5px; color: #8A4100; font-weight: 600">Sample data · design only</p>
+
+<section aria-label="Station" style="display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap"><h1 style="margin: 0; font: 700 46px 'Space Grotesk', sans-serif; letter-spacing: -0.03em">KDFW</h1><span style="font-size: 19px; font-weight: 500">Dallas/Fort Worth International Airport, TX</span></div>
+<div class="mono" style="display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: #4A5552"><span>32.898°N 97.019°W</span><span>ASOS</span><span>Local time CST · 3:55 PM</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end">
+<span class="lbl" id="venue-lbl">Show numbers as</span>
+<div role="group" aria-labelledby="venue-lbl" style="display: flex; padding: 3px; background: #E7EAE6; border-radius: 9px">
+<sc-for list="{{venueTabs}}" as="t" hint-placeholder-count="3"><button class="{{t.cls}}" onClick="{{t.click}}" aria-pressed="{{t.on}}">{{t.label}}</button></sc-for>
+</div>
+</div>
+</section>
+
+<section aria-label="Settlement view" class="card" style="padding: 18px 22px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px 28px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span class="lbl">{{v.name}} settles on</span><span class="chip" style="background: #E6F2F1; color: #064F4B">{{v.station}}</span></div>
+<p style="margin: 0; font-size: 16px; font-weight: 600">{{v.source}}</p>
+<p style="margin: 0; font-size: 14px; line-height: 1.55; color: #4A5552">{{v.rule}}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; padding-left: 24px; border-left: 1px solid #ECEFEC">
+<span class="lbl">{{v.numLabel}}</span>
+<div style="display: flex; align-items: flex-start; gap: 4px"><span style="font: 600 64px/0.95 'Space Grotesk', sans-serif; letter-spacing: -0.04em">{{v.num}}</span><span style="font: 500 22px 'Space Grotesk', sans-serif; color: #4A5552; padding-top: 4px">°F</span></div>
+<span class="mono" style="font-size: 13px; color: #4A5552">{{v.detail}}</span>
+<span style="font-size: 12.5px; color: #56625F">{{v.note}}</span>
+</div>
+</section>
+
+<section aria-labelledby="h-clim" class="card" style="padding: 16px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px">
+<h2 id="h-clim" style="margin: 0; font: 600 15px 'Space Grotesk', sans-serif">Today vs climate <span style="font: 500 12px Inter, sans-serif; color: #56625F">· Dec 3</span></h2>
+<div style="display: flex; flex-direction: column"><span class="lbl">Normal high / low</span><span class="mono" style="font-size: 15px; font-weight: 600">58° / 37°</span></div>
+<div style="display: flex; flex-direction: column"><span class="lbl">Record high</span><span class="mono" style="font-size: 15px; font-weight: 600">81° <span style="font-weight: 400; color: #4A5552">(1998)</span></span></div>
+<div style="display: flex; flex-direction: column"><span class="lbl">Record low</span><span class="mono" style="font-size: 15px; font-weight: 600">17° <span style="font-weight: 400; color: #4A5552">(1950)</span></span></div>
+<div style="display: flex; flex-direction: column"><span class="lbl">High so far vs normal</span><span class="mono" style="font-size: 15px; font-weight: 600; color: #8A4100">+6°</span></div>
+<a href="Climate.dc.html" style="margin-left: auto; font-size: 14px; font-weight: 600">Climate charts →</a>
+<span style="flex-basis: 100%; font-size: 12px; color: #56625F">Records and normals: NOAA RCC-ACIS, 1991–2020 normals · records since 1898 (threaded Dallas–Fort Worth record).</span>
+</section>
+
+<section aria-labelledby="h-sched" class="card" style="padding: 16px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
+<h2 id="h-sched" style="margin: 0; font: 600 15px 'Space Grotesk', sans-serif">Release schedule</h2>
+<div style="display: flex; align-items: center; gap: 10px"><span class="chip" style="background: #E6F2F1; color: #064F4B">DSM</span><span style="font-size: 14px">Next expected <b>5:16 PM</b> CST <span style="color: #56625F">(usually 5:14–5:19)</span></span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="chip" style="background: #E6F2F1; color: #064F4B">CLI · intraday</span><span style="font-size: 14px">Usually <b>4:30 PM</b> CST <span style="color: #56625F">· issued today 4:31 PM ✓</span></span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="chip" style="background: #E6F2F1; color: #064F4B">CLI · final</span><span style="font-size: 14px">Next expected <b>12:27 AM</b> CST <span style="color: #56625F">(usually 12:20–12:45)</span></span></div>
+<span style="flex-basis: 100%; font-size: 12px; color: #56625F">Times learned from when the reports actually reached us over the last 60 days (median and typical range). Not an NWS schedule.</span>
+</section>
+
+<section aria-labelledby="h-near" class="card" style="padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px">
+<h2 id="h-near" style="margin: 0; font: 600 20px 'Space Grotesk', sans-serif">Nearby stations</h2>
+<span class="chip" style="background: #E6F2F1; color: #064F4B">PREMIUM</span>
+<span style="font-size: 13.5px; color: #4A5552">Public airport stations within 50 km · <b>upwind first</b> (KDFW wind 320° at 14 kt) · 5-minute data where available</span>
+</div>
+<sc-if value="{{prem}}" hint-placeholder-val="{{ true }}">
+<div role="status" style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; background: #FFF1E2; color: #5E2E00; font-size: 14px"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L22 20 H2 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="M12 10 V14 M12 17 V17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg><span><b>KDTO dropped 9° in 30 min</b> with the wind turning north (010° 22G31 kt). It is 37 km upwind of KDFW.</span></div>
+</sc-if>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; align-items: start">
+<div style="overflow-x: auto; border: 1px solid #ECEFEC; border-radius: 12px" tabindex="0" aria-label="Nearby stations table">
+<sc-if value="{{prem}}" hint-placeholder-val="{{ true }}"><table class="tbl">
+<caption class="sr">Nearby stations, upwind first</caption>
+<thead><tr><th scope="col">Station</th><th scope="col">Distance</th><th scope="col"><span class="sr">Upwind</span></th><th scope="col">Now</th><th scope="col">30 min</th><th scope="col">High so far</th><th scope="col">Wind</th><th scope="col">Reading</th></tr></thead>
+<tbody>
+<tr style="background: #F7F8F6"><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:700">KDFW</span><span style="font-size:12.5px;color:#4A5552">Settlement station</span></div></td><td class="mono">—</td><td></td><td style="font:600 20px 'Space Grotesk',sans-serif">63°</td><td class="mono" style="font-weight:600;color:#4A5552">0°</td><td class="mono">64°</td><td class="mono">320° 14 kt</td><td style="color:#4A5552">2 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KDTO</span><span style="font-size:12.5px;color:#4A5552">Denton Enterprise</span></div></td>
+<td class="mono">37 km NNW</td><td><span class="chip" style="background:#FFF1E2;color:#8A4100">UPWIND</span></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">54°</td>
+<td class="mono" style="font-weight:600;color:#1D4E89">−9°</td>
+<td class="mono">63°</td><td class="mono">010° 22G31 kt</td><td style="color:#4A5552">3 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KAFW</span><span style="font-size:12.5px;color:#4A5552">Fort Worth Alliance</span></div></td>
+<td class="mono">28 km WNW</td><td><span class="chip" style="background:#FFF1E2;color:#8A4100">UPWIND</span></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">57°</td>
+<td class="mono" style="font-weight:600;color:#1D4E89">−6°</td>
+<td class="mono">64°</td><td class="mono">340° 18G26 kt</td><td style="color:#4A5552">2 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KFTW</span><span style="font-size:12.5px;color:#4A5552">Fort Worth Meacham</span></div></td>
+<td class="mono">31 km WSW</td><td></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">61°</td>
+<td class="mono" style="font-weight:600;color:#1D4E89">−1°</td>
+<td class="mono">64°</td><td class="mono">300° 12 kt</td><td style="color:#4A5552">4 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KADS</span><span style="font-size:12.5px;color:#4A5552">Addison</span></div></td>
+<td class="mono">20 km ENE</td><td></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">63°</td>
+<td class="mono" style="font-weight:600;color:#4A5552">0°</td>
+<td class="mono">63°</td><td class="mono">230° 9 kt</td><td style="color:#4A5552">2 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KGKY</span><span style="font-size:12.5px;color:#4A5552">Arlington</span></div></td>
+<td class="mono">27 km S</td><td></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">63°</td>
+<td class="mono" style="font-weight:600;color:#4A5552">0°</td>
+<td class="mono">64°</td><td class="mono">240° 10 kt</td><td style="color:#4A5552">5 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KGPM</span><span style="font-size:12.5px;color:#4A5552">Grand Prairie</span></div></td>
+<td class="mono">22 km S</td><td></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">63°</td>
+<td class="mono" style="font-weight:600;color:#4A5552">0°</td>
+<td class="mono">63°</td><td class="mono">230° 11 kt</td><td style="color:#4A5552">3 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KDAL</span><span style="font-size:12.5px;color:#4A5552">Dallas Love Field</span></div></td>
+<td class="mono">18 km ESE</td><td></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">64°</td>
+<td class="mono" style="font-weight:600;color:#8A4100">+1°</td>
+<td class="mono">64°</td><td class="mono">220° 10 kt</td><td style="color:#4A5552">1 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KRBD</span><span style="font-size:12.5px;color:#4A5552">Dallas Executive</span></div></td>
+<td class="mono">29 km SE</td><td></td>
+<td style="font:600 20px 'Space Grotesk',sans-serif">64°</td>
+<td class="mono" style="font-weight:600;color:#4A5552">0°</td>
+<td class="mono">65°</td><td class="mono">220° 9 kt</td><td style="color:#4A5552">2 min ago</td></tr>
+</tbody>
+</table></sc-if>
+<sc-if value="{{free}}" hint-placeholder-val="{{ false }}"><table class="tbl">
+<caption class="sr">Nearby stations, upwind first</caption>
+<thead><tr><th scope="col">Station</th><th scope="col">Distance</th><th scope="col"><span class="sr">Upwind</span></th><th scope="col">Now</th><th scope="col">30 min</th><th scope="col">High so far</th><th scope="col">Wind</th><th scope="col">Reading</th></tr></thead>
+<tbody>
+<tr style="background: #F7F8F6"><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:700">KDFW</span><span style="font-size:12.5px;color:#4A5552">Settlement station</span></div></td><td class="mono">—</td><td></td><td style="font:600 20px 'Space Grotesk',sans-serif">63°</td><td class="mono" style="font-weight:600;color:#4A5552">0°</td><td class="mono">64°</td><td class="mono">320° 14 kt</td><td style="color:#4A5552">2 min ago</td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KDTO</span><span style="font-size:12.5px;color:#4A5552">Denton Enterprise</span></div></td>
+<td class="mono">37 km NNW</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KAFW</span><span style="font-size:12.5px;color:#4A5552">Fort Worth Alliance</span></div></td>
+<td class="mono">28 km WNW</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KFTW</span><span style="font-size:12.5px;color:#4A5552">Fort Worth Meacham</span></div></td>
+<td class="mono">31 km WSW</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KADS</span><span style="font-size:12.5px;color:#4A5552">Addison</span></div></td>
+<td class="mono">20 km ENE</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KGKY</span><span style="font-size:12.5px;color:#4A5552">Arlington</span></div></td>
+<td class="mono">27 km S</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KGPM</span><span style="font-size:12.5px;color:#4A5552">Grand Prairie</span></div></td>
+<td class="mono">22 km S</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KDAL</span><span style="font-size:12.5px;color:#4A5552">Dallas Love Field</span></div></td>
+<td class="mono">18 km ESE</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+<tr><td><div style="display:flex;flex-direction:column;gap:2px"><span class="mono" style="font-weight:600">KRBD</span><span style="font-size:12.5px;color:#4A5552">Dallas Executive</span></div></td>
+<td class="mono">29 km SE</td><td colspan="6"><span aria-hidden="true" style="display:inline-block;width:62%;height:10px;border-radius:5px;background:#E7EAE6"></span><span class="sr">Premium only</span></td></tr>
+</tbody>
+</table></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="border: 1px solid #ECEFEC; border-radius: 12px; background: #FAFBF9; position: relative">
+<svg width="400" height="400" viewBox="0 0 400 400" role="img" aria-label="Map sketch: KDFW in the centre, neighbours by direction and distance; the upwind sector to the northwest is shaded"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#8A4100"></path></marker></defs><path d="M200 200 L10.7 183.4 A190 190 0 0 1 216.6 10.7 Z" fill="#FFF1E2"></path><circle cx="200" cy="200" r="85" fill="none" stroke="#C9D1CE" stroke-dasharray="4 4"></circle><text x="204" y="129" font-family="Inter" font-size="11" fill="#56625F">25 km</text><circle cx="200" cy="200" r="170" fill="none" stroke="#C9D1CE" stroke-dasharray="4 4"></circle><text x="204" y="44" font-family="Inter" font-size="11" fill="#56625F">50 km</text><path d="M93.9 73.6 L124.2 109.6" stroke="#8A4100" stroke-width="3" marker-end="url(#ah)"></path><text x="88" y="66" font-family="Inter" font-size="12" font-weight="600" fill="#8A4100">Wind 320°</text><circle cx="146.8" cy="86.0" r="15" fill="#FFFFFF" stroke="#8A4100" stroke-width="2"></circle><text x="146.8" y="90.0" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#8A4100">54</text><text x="146.8" y="114.0" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KDTO</text><circle cx="110.5" cy="167.4" r="15" fill="#FFFFFF" stroke="#8A4100" stroke-width="2"></circle><text x="110.5" y="171.4" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#8A4100">57</text><text x="110.5" y="195.4" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KAFW</text><circle cx="98.2" cy="227.3" r="15" fill="#FFFFFF" stroke="#0A6E69" stroke-width="2"></circle><text x="98.2" y="231.3" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#0A6E69">61</text><text x="98.2" y="255.3" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KFTW</text><circle cx="263.9" cy="176.7" r="15" fill="#FFFFFF" stroke="#0A6E69" stroke-width="2"></circle><text x="263.9" y="180.7" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#0A6E69">63</text><text x="263.9" y="204.7" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KADS</text><circle cx="184.1" cy="290.4" r="15" fill="#FFFFFF" stroke="#0A6E69" stroke-width="2"></circle><text x="184.1" y="294.4" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#0A6E69">63</text><text x="184.1" y="318.4" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KGKY</text><circle cx="200.0" cy="274.8" r="15" fill="#FFFFFF" stroke="#0A6E69" stroke-width="2"></circle><text x="200.0" y="278.8" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#0A6E69">63</text><text x="200.0" y="302.8" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KGPM</text><circle cx="257.5" cy="220.9" r="15" fill="#FFFFFF" stroke="#0A6E69" stroke-width="2"></circle><text x="257.5" y="224.9" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#0A6E69">64</text><text x="257.5" y="248.9" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KDAL</text><circle cx="256.6" cy="280.8" r="15" fill="#FFFFFF" stroke="#0A6E69" stroke-width="2"></circle><text x="256.6" y="284.8" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="12" fill="#0A6E69">64</text><text x="256.6" y="308.8" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#4A5552">KRBD</text><circle cx="200" cy="200" r="20" fill="#101A1C"></circle><text x="200" y="205" text-anchor="middle" font-family="Space Grotesk" font-weight="700" font-size="14" fill="#FFFFFF">63</text><text x="200" y="236" text-anchor="middle" font-family="JetBrains Mono" font-weight="600" font-size="11" fill="#101A1C">KDFW</text></svg>
+<sc-if value="{{free}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; border-radius: 12px; background: rgba(244,245,242,.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center"><span style="font: 600 17px 'Space Grotesk', sans-serif">See weather coming before it reaches KDFW</span><span style="font-size: 14px; color: #4A5552">Live readings from up to 8 nearby stations, upwind first.</span><a class="btn primary" href="Pricing.dc.html">Start 7-day free trial</a></div></sc-if>
+</div>
+<span style="font-size: 12px; color: #56625F">Sketch: distance rings 25 / 50 km; shaded = upwind (±45° of the wind). Full map view on the Map page.</span>
+</div>
+</div>
+<span style="font-size: 12px; color: #56625F">Sources: METAR (aviationweather.gov) and 5-minute ASOS via NOAA MADIS. "30 min" = change since the reading closest to 30 minutes ago. A station without a reading in the last 75 min shows "no recent reading".</span>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tier":{"editor":"enum","options":["premium","free"],"default":"premium"},"venue":{"editor":"enum","options":["kalshi","polymarket","robinhood"],"default":"kalshi"},"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this, tier = this.props.tier ?? 'premium', prem = tier === 'premium';
+    var venue = (this.state && this.state.venue) || this.props.venue || 'kalshi';
+    var V = {
+      kalshi: { name: 'Kalshi', station: 'KDFW', source: 'NWS Daily Climate Report (CLI), final version next morning', rule: 'The CLI high comes from the station sensor and can include peaks between hourly reports, so it can be higher than any METAR. Daily high and low markets only; hourly markets settle on The Weather Company.', numLabel: 'Closest number now: high so far', num: '64', detail: '5-minute peak 2:50 PM · 18 °C → 64.4 °F', note: 'The official number arrives with the CLI (next expected 12:27 AM).' },
+      polymarket: { name: 'Polymarket', station: 'KDFW', source: 'Highest routine METAR from the Aviation Weather Center', rule: 'Only routine hourly METARs count (not 5-minute data, not 6-hour max groups). Fallbacks: NCEI, then Weather Underground.', numLabel: 'Highest routine METAR so far', num: '63', detail: '2:53 PM METAR · 17.2 °C → 62.96 °F', note: 'Check the market rules for the exact station and rounding.' },
+      robinhood: { name: 'Robinhood', station: 'KDFW via Weather Underground', source: 'Weather Underground daily history for the named airport station', rule: 'Robinhood names its own station per city, e.g. New York uses LaGuardia (KLGA), not Central Park. We show our reading of that station; Weather Underground\'s own page can differ slightly.', numLabel: 'Our reading of KDFW: high so far', num: '63', detail: 'Highest METAR 2:53 PM · 62.96 °F', note: 'We don\'t receive Weather Underground data; this is the same station from official sources.' }
+    };
+    var tab = function (label, key) { return { label: label, on: venue === key, cls: venue === key ? 'tab on' : 'tab', click: function () { self.setState({ venue: key }); } }; };
+    return { prem: prem, free: !prem, v: V[venue], venueTabs: [tab('Kalshi', 'kalshi'), tab('Polymarket', 'polymarket'), tab('Robinhood', 'robinhood')] };
+  }
+}
+</script>
+</body>
+</html>

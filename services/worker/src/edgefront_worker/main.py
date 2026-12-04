@@ -21,6 +21,7 @@ from edgefront_worker.jobs import (
     alert_mailer,
     metar_job,
     native_unit_job,
+    nearby_check_job,
     retention_job,
 )
 from edgefront_worker.lock import hold_worker_lock
@@ -61,6 +62,16 @@ def build_scheduler() -> BlockingScheduler:
         minute=0,
         args=[factory],
         id="native_unit_check",
+        misfire_grace_time=6 * 3600,
+    )
+    scheduler.add_job(
+        nearby_check_job,  # stored METARs only: no upstream traffic
+        "cron",
+        day_of_week="mon",
+        hour=10,
+        minute=15,
+        args=[factory],
+        id="nearby_check",
         misfire_grace_time=6 * 3600,
     )
     if not settings.worker_upstream_enabled:

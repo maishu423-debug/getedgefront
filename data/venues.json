@@ -1,0 +1,642 @@
+{
+ "checked": "2026-12-04",
+ "venues": {
+  "kalshi": {
+   "name": "Kalshi",
+   "source": "The Weather Company (NWS climate report location)",
+   "rule": "The high/low at {cli} as reported by The Weather Company (NWS climate report location). The NWS climate report's high comes from the station sensor and can include peaks between hourly reports, so it can be higher than any METAR.",
+   "rules_url": "https://help.kalshi.com/markets/popular-markets/weather-markets"
+  },
+  "polymarket_us": {
+   "name": "Polymarket US",
+   "source": "NWS Daily Climate Report (CLI)",
+   "rule": "Settlement is determined by the official NWS Daily Climate Report (CLI) for {station}, published by the local Weather Forecast Office.",
+   "rules_url": "https://docs.polymarket.us/faqs/weather-faqs"
+  },
+  "polymarket": {
+   "name": "Polymarket (intl)",
+   "source": "Aviation Weather Center METAR",
+   "rule": "Resolves from the Aviation Weather Center METARs for {station} (polymarket.com). The exact reading rule is being confirmed.",
+   "rules_url": "https://polymarket.com/weather"
+  },
+  "robinhood": {
+   "name": "Robinhood",
+   "source": "NOAA Real-Time Mesoscale Analysis (RTMA)",
+   "rule": "Robinhood settles on NOAA RTMA at {lat}, {lon} ({city}); we don't have that data yet.",
+   "rules_url": "https://robinhood.com/us/en/prediction-markets/climate/"
+  }
+ },
+ "cities": [
+  {
+   "city": "Atlanta",
+   "stations": [
+    "KATL"
+   ],
+   "kalshi": {
+    "station": "KATL",
+    "cli": "Atlanta (CLIATL)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket": {
+    "station": "KATL",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 33.7538,
+    "lon": -84.3768,
+    "nearest": "KATL",
+    "nearest_km": 13.4,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Austin",
+   "stations": [
+    "KAUS"
+   ],
+   "kalshi": {
+    "station": "KAUS",
+    "cli": "Austin (CLIAUS)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket": {
+    "station": "KAUS",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 30.2702,
+    "lon": -97.7388,
+    "nearest": "KAUS",
+    "nearest_km": 11.2,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Boston",
+   "stations": [
+    "KBOS"
+   ],
+   "kalshi": {
+    "station": "KBOS",
+    "cli": "Boston (CLIBOS)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 42.3616,
+    "lon": -71.0703,
+    "nearest": "KBOS",
+    "nearest_km": 4.9,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Charlotte",
+   "stations": [
+    "KCLT"
+   ],
+   "robinhood": {
+    "lat": 35.2277,
+    "lon": -80.8382,
+    "nearest": "KCLT",
+    "nearest_km": 11.4,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Chicago",
+   "stations": [
+    "KMDW",
+    "KORD"
+   ],
+   "kalshi": {
+    "station": "KMDW",
+    "cli": "Midway (CLIMDW)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket_us": {
+    "station": "KMDW",
+    "kinds": [
+     "high"
+    ]
+   },
+   "polymarket": {
+    "station": "KORD",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 41.8776,
+    "lon": -87.646,
+    "nearest": "KMDW",
+    "nearest_km": 13.8,
+    "kinds": [
+     "high",
+     "low"
+    ]
+   }
+  },
+  {
+   "city": "Dallas",
+   "stations": [
+    "KDAL",
+    "KDFW"
+   ],
+   "kalshi": {
+    "station": "KDFW",
+    "cli": "Dallas/Fort Worth (CLIDFW)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket": {
+    "station": "KDAL",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 32.7795,
+    "lon": -96.8031,
+    "nearest": "KDAL",
+    "nearest_km": 9.6,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Denver",
+   "stations": [
+    "KBKF",
+    "KDEN"
+   ],
+   "kalshi": {
+    "station": "KDEN",
+    "cli": "Denver (CLIDEN)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket": {
+    "station": "KDEN",
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Detroit",
+   "stations": [
+    "KDTW"
+   ],
+   "robinhood": {
+    "lat": 42.3325,
+    "lon": -83.0411,
+    "nearest": "KDTW",
+    "nearest_km": 26.4,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Houston",
+   "stations": [
+    "KHOU"
+   ],
+   "kalshi": {
+    "station": "KHOU",
+    "cli": "Houston Hobby (CLIHOU)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket": {
+    "station": "KHOU",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 29.7704,
+    "lon": -95.3672,
+    "nearest": "KHOU",
+    "nearest_km": 16.9,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Jacksonville",
+   "stations": [
+    "KJAX"
+   ],
+   "robinhood": {
+    "lat": 30.3183,
+    "lon": -81.6493,
+    "nearest": "KJAX",
+    "nearest_km": 20.1,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Las Vegas",
+   "stations": [
+    "KLAS"
+   ],
+   "kalshi": {
+    "station": "KLAS",
+    "cli": "Las Vegas (CLILAS)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 36.1686,
+    "lon": -115.1568,
+    "nearest": "KLAS",
+    "nearest_km": 10.8,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Los Angeles",
+   "stations": [
+    "KLAX"
+   ],
+   "kalshi": {
+    "station": "KLAX",
+    "cli": "Los Angeles Airport (CLILAX)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket_us": {
+    "station": "KLAX",
+    "kinds": [
+     "high"
+    ]
+   },
+   "polymarket": {
+    "station": "KLAX",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 34.0532,
+    "lon": -118.2459,
+    "nearest": "KLAX",
+    "nearest_km": 18.4,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Louisville",
+   "stations": [
+    "KSDF"
+   ],
+   "kalshi": {
+    "station": "KSDF",
+    "cli": "Louisville (CLISDF)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   }
+  },
+  {
+   "city": "Miami",
+   "stations": [
+    "KMIA"
+   ],
+   "kalshi": {
+    "station": "KMIA",
+    "cli": "Miami (CLIMIA)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket_us": {
+    "station": "KMIA",
+    "kinds": [
+     "high"
+    ]
+   },
+   "polymarket": {
+    "station": "KMIA",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 25.7619,
+    "lon": -80.2126,
+    "nearest": "KMIA",
+    "nearest_km": 10.9,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Minneapolis",
+   "stations": [
+    "KMSP"
+   ],
+   "kalshi": {
+    "station": "KMSP",
+    "cli": "Minneapolis (CLIMSP)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 44.9757,
+    "lon": -93.2775,
+    "nearest": "KMSP",
+    "nearest_km": 11.0,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Nashville",
+   "stations": [
+    "KBNA"
+   ],
+   "robinhood": {
+    "lat": 36.1675,
+    "lon": -86.7846,
+    "nearest": "KBNA",
+    "nearest_km": 10.1,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "New York",
+   "stations": [
+    "KLGA",
+    "KNYC"
+   ],
+   "kalshi": {
+    "station": "KNYC",
+    "cli": "Central Park (CLINYC)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket_us": {
+    "station": "KNYC",
+    "kinds": [
+     "high"
+    ]
+   },
+   "polymarket": {
+    "station": "KLGA",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 40.7141,
+    "lon": -74.0129,
+    "nearest": "KNYC",
+    "nearest_km": 8.6,
+    "kinds": [
+     "high",
+     "low"
+    ]
+   }
+  },
+  {
+   "city": "Oklahoma City",
+   "stations": [
+    "KOKC"
+   ],
+   "kalshi": {
+    "station": "KOKC",
+    "cli": "Oklahoma City (CLIOKC)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 35.4754,
+    "lon": -97.5086,
+    "nearest": "KOKC",
+    "nearest_km": 12.7,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Philadelphia",
+   "stations": [
+    "KPHL"
+   ],
+   "kalshi": {
+    "station": "KPHL",
+    "cli": "Philadelphia (CLIPHL)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket_us": {
+    "station": "KPHL",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 39.9567,
+    "lon": -75.1557,
+    "nearest": "KPHL",
+    "nearest_km": 11.1,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Phoenix",
+   "stations": [
+    "KPHX"
+   ],
+   "kalshi": {
+    "station": "KPHX",
+    "cli": "Phoenix (CLIPHX)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 33.4529,
+    "lon": -112.072,
+    "nearest": "KPHX",
+    "nearest_km": 6.9,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "San Antonio",
+   "stations": [
+    "KSAT"
+   ],
+   "kalshi": {
+    "station": "KSAT",
+    "cli": "San Antonio (CLISAT)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 29.4355,
+    "lon": -98.504,
+    "nearest": "KSAT",
+    "nearest_km": 11.5,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "San Francisco",
+   "stations": [
+    "KSFO"
+   ],
+   "kalshi": {
+    "station": "KSFO",
+    "cli": "San Francisco (CLISFO)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket_us": {
+    "station": "KSFO",
+    "kinds": [
+     "high"
+    ]
+   },
+   "polymarket": {
+    "station": "KSFO",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 37.7723,
+    "lon": -122.4095,
+    "nearest": "KSFO",
+    "nearest_km": 17.4,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Seattle",
+   "stations": [
+    "KSEA"
+   ],
+   "kalshi": {
+    "station": "KSEA",
+    "cli": "Seattle (CLISEA)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "polymarket": {
+    "station": "KSEA",
+    "kinds": [
+     "high"
+    ]
+   },
+   "robinhood": {
+    "lat": 47.6032,
+    "lon": -122.3184,
+    "nearest": "KSEA",
+    "nearest_km": 17.6,
+    "kinds": [
+     "high"
+    ]
+   }
+  },
+  {
+   "city": "Washington",
+   "stations": [
+    "KDCA"
+   ],
+   "kalshi": {
+    "station": "KDCA",
+    "cli": "Washington National (CLIDCA)",
+    "kinds": [
+     "high",
+     "low"
+    ]
+   },
+   "robinhood": {
+    "lat": 38.888,
+    "lon": -77.0246,
+    "nearest": "KDCA",
+    "nearest_km": 4.5,
+    "kinds": [
+     "high"
+    ]
+   }
+  }
+ ]
+}

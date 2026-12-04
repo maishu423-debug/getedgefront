@@ -6,17 +6,21 @@
 import type { MapStation } from "@/lib/premium/types";
 import { fmtFExact, type TempValue } from "@/lib/temp";
 import { formatLocalTime } from "@/lib/time";
+import { VENUE_LABEL, venueMatches } from "@/lib/venues";
 
-export type Metric = "now" | "high" | "low";
+export type TempMetric = "now" | "high" | "low";
+/** v3 Phase 12 F: "change" = the 30-minute change (METAR + 5-minute, window 20–40 min). */
+export type Metric = TempMetric | "change";
 export type VenueKey = "all" | "kalshi" | "polymarket" | "robinhood";
 
 export const METRIC_LABEL: Record<Metric, string> = {
   now: "now",
   high: "high so far",
   low: "low so far",
+  change: "30-min change",
 };
 
-export const VENUE_NAME = { kalshi: "Kalshi", polymarket: "Polymarket", robinhood: "Robinhood" };
+export const VENUE_NAME = VENUE_LABEL;
 
 export interface StationValue {
   temp: TempValue | null;
@@ -27,6 +31,7 @@ export interface StationValue {
 }
 
 export function valueFor(st: MapStation, metric: Metric): StationValue {
+  if (metric === "change") return valueFor(st, "now"); // the reading the change ends at
   if (st.in_feed) {
     const stale = st.status !== "ok";
     if (metric === "now") {
@@ -48,6 +53,13 @@ function venueList(st: MapStation): string {
 
 /** e.g. "KDFW, Dallas/Fort Worth, high so far 63 °F (62.6 °F unrounded) at 2:50 PM, Kalshi and Polymarket" */
 export function accessibleLabel(st: MapStation, metric: Metric): string {
+  if (metric === "change") {
+    const c = st.change_30;
+    const value = c
+      ? `30-min change ${fmtChangeWords(c.f_rounded)} (${signed(c.f)} °F unrounded) over ${c.minutes} min`
+      : "30-min change not available";
+    return `${st.station_id}, ${st.name}, ${value}, ${venueList(st)}`;
+  }
   const v = valueFor(st, metric);
   const what = METRIC_LABEL[metric];
   const value = v.temp
@@ -59,16 +71,33 @@ export function accessibleLabel(st: MapStation, metric: Metric): string {
 }
 
 export function visibleFor(st: MapStation, venue: VenueKey): boolean {
-  return venue === "all" || st.venues.includes(venue);
+  return venue === "all" || st.venues.some((v) => venueMatches(v, venue));
 }
 
-/** List order: by value (highest first; no value last) or by station id. */
+function signed(f: number): string {
+  const r = Math.round(f * 10) / 10;
+  return r === 0 ? "0.0" : `${r > 0 ? "+" : "−"}${Math.abs(r).toFixed(1)}`;
+}
+
+function fmtChangeWords(f: number): string {
+  if (f === 0) return "no change";
+  return `${f > 0 ? "up" : "down"} ${Math.abs(f)} °F`;
+}
+
+/** List order: by value (highest first; no value last) or by station id. For the 30-minute
+ * change: largest change either way first. */
 export function sortStations(list: MapStation[], metric: Metric, by: "value" | "id"): MapStation[] {
   const out = list.slice();
   if (by === "id") return out.sort((a, b) => a.station_id.localeCompare(b.station_id));
+  const key = (st: MapStation): number | undefined =>
+    metric === "change"
+      ? st.change_30
+        ? Math.abs(st.change_30.f)
+        : undefined
+      : valueFor(st, metric).temp?.f_exact;
   return out.sort((a, b) => {
-    const va = valueFor(a, metric).temp?.f_exact;
-    const vb = valueFor(b, metric).temp?.f_exact;
+    const va = key(a);
+    const vb = key(b);
     if (va === undefined && vb === undefined) return a.station_id.localeCompare(b.station_id);
     if (va === undefined) return 1;
     if (vb === undefined) return -1;

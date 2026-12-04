@@ -30,7 +30,9 @@ from edgefront_core.climate import (
 from edgefront_core.db import session_scope
 from edgefront_core.http import get_with_retry
 from edgefront_core.models import DailyHighEvent, MetarReport, SourceHealth, Station
+from edgefront_core.nearby import ingest_station_ids
 from edgefront_core.parsers.metar import MetarParseError, parse_metar, resolve_observed_at
+from edgefront_core.settings import get_settings
 from edgefront_core.source_health import record_failure, record_success
 from edgefront_core.timeutil import utcnow
 
@@ -307,7 +309,7 @@ def run_metar_ingest(
     attempt_at = now()
     try:
         with session_scope(factory) as s:
-            ids = [sid for (sid,) in s.execute(select(Station.id).where(Station.active))]
+            ids = ingest_station_ids(s, get_settings())  # + neighbours once approved (v3)
             health = s.get(SourceHealth, SOURCE)
             h = hours or choose_hours(health.last_success_at if health else None, attempt_at)
         items: list[dict[str, Any]] = []

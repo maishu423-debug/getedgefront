@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { MapStation } from "@/lib/premium/types";
 
 import { layout, spread } from "./overlap";
-import { BINS, binFor, contrast, STALE_COLOR } from "./scale";
+import { NEARBY_DOTS_ZOOM, NEARBY_IDS_ZOOM, NEARBY_VALUES_ZOOM, nearbyMode } from "./config";
+import { BINS, binFor, CHANGE_BINS, changeBinFor, contrast, fmtChange, STALE_COLOR } from "./scale";
 import { accessibleLabel, sortStations, valueFor, visibleFor } from "./values";
 
 describe("colour scale (B5)", () => {
@@ -77,7 +78,7 @@ function station(over: Partial<MapStation>): MapStation {
 describe("station values and list (B5)", () => {
   it("the accessible text names the value, unrounded value, time and venues", () => {
     expect(accessibleLabel(station({}), "high")).toBe(
-      "KDFW, Dallas/Fort Worth, high so far 63 °F (62.6 °F unrounded) at 2:50 PM, Kalshi and Polymarket",
+      "KDFW, Dallas/Fort Worth, high so far 63 °F (62.6 °F unrounded) at 2:50 PM, Kalshi and Polymarket (intl)",
     );
   });
   it("delayed 5-minute data stays 5-minute, marked stale; no 5-minute data → METAR", () => {
@@ -99,6 +100,7 @@ describe("station values and list (B5)", () => {
     const c = station({ station_id: "KCCC", hf_so_far: { ...station({}).hf_so_far, high: { value_c: 20, precision: "whole_c", observed_at: at, temp: temp(20, at) } } }); // prettier-ignore
     expect(visibleFor(a, "kalshi")).toBe(false);
     expect(visibleFor(a, "all")).toBe(true);
+    expect(visibleFor(station({ venues: ["polymarket_us"] }), "polymarket")).toBe(true);
     expect(sortStations([a, b, c], "high", "value").map((s) => s.station_id)).toEqual([
       "KCCC",
       "KAAA",
@@ -109,5 +111,35 @@ describe("station values and list (B5)", () => {
       "KBBB",
       "KCCC",
     ]);
+  });
+});
+
+describe("30-min change and nearby zoom levels (v3 Phase 12 F)", () => {
+  it("change colours keep ≥ 4.5:1 with white; signed text with a real minus", () => {
+    for (const b of CHANGE_BINS)
+      expect(contrast(b.color, "#FFFFFF"), b.color).toBeGreaterThanOrEqual(4.5);
+    expect(fmtChange(-3)).toBe("−3°");
+    expect(fmtChange(2)).toBe("+2°");
+    expect(fmtChange(0)).toBe("0°");
+    expect(changeBinFor(-5).label).toBe("≤ −5");
+    expect(changeBinFor(-1).label).toBe("−1 to +1");
+    expect(changeBinFor(5).label).toBe("≥ +5");
+  });
+
+  it("the list sorts by the largest change either way; no change last", () => {
+    const mk = (id: string, f: number | null) =>
+      station({ station_id: id, change_30: f === null ? null : { f, f_rounded: Math.round(f), minutes: 30, from_source: "hfmetar", from_observed_at: at } }); // prettier-ignore
+    const out = sortStations([mk("KAAA", 1), mk("KBBB", -6), mk("KCCC", null), mk("KDDD", 3)], "change", "value");
+    expect(out.map((s) => s.station_id)).toEqual(["KBBB", "KDDD", "KAAA", "KCCC"]);
+    expect(accessibleLabel(mk("KBBB", -6), "change")).toContain("30-min change down 6 °F (−6.0 °F unrounded) over 30 min");
+  }); // prettier-ignore
+
+  it("zoom thresholds: dots for the selected station from 8, all values from 9.5", () => {
+    expect(nearbyMode(7.9, true, "KDFW")).toBe("off");
+    expect(nearbyMode(8, true, "KDFW")).toBe("dots");
+    expect(nearbyMode(8.5, true, null)).toBe("off");
+    expect(nearbyMode(9.5, true, null)).toBe("values");
+    expect(nearbyMode(12, false, "KDFW")).toBe("off");
+    expect([NEARBY_DOTS_ZOOM, NEARBY_VALUES_ZOOM, NEARBY_IDS_ZOOM]).toEqual([8, 9.5, 11]);
   });
 });

@@ -4,19 +4,65 @@ Checked **2026-12-04** from each venue's own published material (sources at the 
 here is a guess: where a rule could not be read, it is listed under **Open questions** and the
 venue view does not use it until you answer.
 
-## Summary
+## Decisions (owner, 2026-12-04)
 
-| Venue | Source agency named in the rules | Station | Rule (as published) |
+- **Kalshi:** described as "the high/low at <CLI location> as reported by The Weather Company (NWS
+  climate report location)". Kalshi removed from KDTW, added to KOKC.
+- **Polymarket:** two toggle options. **Polymarket US** (polymarket.us, CFTC: NWS CLI, 6 cities)
+  and **Polymarket (intl)** (polymarket.com: Aviation Weather Center METAR stations). Polymarket
+  (intl) shows its station and source but **no number** until the rule text is confirmed.
+- **Robinhood:** "Robinhood settles on NOAA RTMA at <lat, lon> (<city>); we don't have that data
+  yet." No number. Our nearest station to that point is shown with its distance, labelled "not
+  Robinhood's source". KCLT, KBNA, KJAX and KDTW stay on the site as "nearest station to
+  Robinhood's <city> point". RTMA ingest is a future phase (CONTEXT).
+- **New Orleans (KMSY)** is a Kalshi city: noted in CONTEXT as a possible 29th station, not added.
+
+## Summary (as implemented: `data/venues.yaml`, `data/stations.yaml`)
+
+| Venue | Source named in the rules | Stations | On the site |
 |---|---|---|---|
-| **Kalshi** | **The Weather Company** (weather.com/kalshi) first, then the NWS | the NWS Climate Report location named in each market (e.g. CLINYC = Central Park) | "the maximum [minimum] temperature recorded at New York City (CLINYC) … according to The Weather Company" |
-| **Polymarket US** (CFTC-regulated, polymarket.us) | NWS Daily Climate Report (CLI) | 6 cities: KNYC, KSFO, KMIA, KMDW, KLAX, KPHL | "Settlement is determined by the official NWS Daily Climate Report (CLI) published by the local Weather Forecast Office." |
-| **Polymarket.com** (international) | aviationweather.gov METAR (raw) | KLGA (NYC), KORD (Chicago), KDAL (Dallas), KATL, KMIA, … | only the "Resolution Source" METAR link could be read; the rule text was not readable (see Q2) |
-| **Robinhood** (current markets) | **NOAA Real-Time Mesoscale Analysis (RTMA)**, at a grid point, "not Weather Underground" | **no station**: a grid point per city (e.g. NYC 40.7141°N, 74.0129°W) | "This Contract uses temperature data published by the National Oceanic and Atmospheric Administration … not Weather Underground, for resolution." |
+| **Kalshi** | The Weather Company first, then the NWS (GLOBALTEMPERATURE terms) | the CLI location of each market (20 of our cities) | rule + "our reading so far" at that station |
+| **Polymarket US** | NWS Daily Climate Report (CLI) | KNYC, KSFO, KMIA, KMDW, KLAX, KPHL | rule + "our reading so far" at that station |
+| **Polymarket (intl)** | Aviation Weather Center METAR (Resolution Source) | KLGA, KORD, KDAL, KATL, KMIA, KSEA, KDEN, KHOU, KSFO, KAUS, KLAX | station + source, no number ("rule being confirmed") |
+| **Robinhood** | NOAA RTMA grid point, "not Weather Underground" | none (22 grid points) | RTMA statement + our nearest station and its distance, no number |
 
-The plan assumed Robinhood = the Weather Underground station (NYC → KLGA). That was true for
-Robinhood's June 2026 markets ("…as reported by the Weather Underground for the Laguardia Airport
-Station (KLGA)"), but **every current Robinhood temperature market (24 pages checked) uses NOAA
-RTMA grid points instead**. See Q3.
+## Polymarket US: the CFTC filing of 2026-11-18 (TEMPMETARD)
+
+Source: https://www.cftc.gov/filings/orgrules/rules11182655567.pdf, "QCX LLC – CFTC Regulation 40.6
+Notification of Amendment to Product Self-Certification for Temperature Contracts: METAR
+(TEMPMETARD)", signed November 18, 2026. "The Exchange intends to list the Products no earlier than
+December 3, 2026." Summary of amendments: "Clarifying the Terms and Conditions of the Contracts as
+well as the Explanation and Analysis, including clarification on source agencies, payout criterion,
+settlement procedures, eligibility, and contract specifications."
+
+**What it is:** an amendment to an existing Polymarket US product, **TEMPMETARD**, "TEMPERATURE
+CONTRACTS: METAR", with product name "Will the {type} temperature in {geography} during {period} be
+{condition} {value}?". It is a **separate product from the CLI-based temperature contracts** described
+in the Polymarket US weather FAQ; it does not change the CLI rule. Which cities/stations it lists is
+not in the filing ("{geography}… identified by its four-character METAR station identifier"; "The
+designated station must publish routine METAR observations through the Aviation Weather Center").
+
+Rule text (verbatim):
+- Sources: "Primary Source: The NOAA National Weather Service Aviation Weather Center. Secondary Source:
+  The NOAA National Centers for Environmental Information (NCEI). Tertiary Source: Weather Underground."
+- "An observation designated SPECI is disregarded; every observation designated METAR, including a
+  corrected observation (COR), is routine."
+- "Temperature is read in tenths of a degree Celsius from the hourly temperature and dew point group
+  (T group) in the remarks of an observation where that group is reported, and in whole degrees
+  Celsius from the temperature group in the body of that observation where it is not"
+- "the Source value is converted at °F = (°C × 1.8) + 32 … and the converted value … is rounded to the
+  precision in which {value} is stated, with a value ending in exactly one half rounded up to the next
+  higher increment, before comparison."
+- Day: "each calendar day in the period runs from 12:00:00 AM to 11:59:59 PM local standard time at
+  that station."
+- NCEI fallback: used only "where no routine METAR observation reporting a temperature with an
+  observation time within {period} is available", applying the same method to the METAR text in the
+  GHCNh REM field. Weather Underground only under "No Data by Expiration" (neither source published
+  within 72 hours), using "hourly observation history … its daily summary values are not used."
+
+**Open:** which Polymarket US markets currently use TEMPMETARD instead of the CLI (the FAQ still lists
+the CLI for its 6 cities). If you know a TEMPMETARD market's city, I can show "highest routine METAR so
+far" for it exactly by this rule (we already store the T-group and SPECI/COR flags).
 
 ## Kalshi: city → station (live markets, 2026-12-04)
 
@@ -106,24 +152,13 @@ station. Grid point centres as published:
 These are downtown points, not airports: e.g. the NYC point is Lower Manhattan, ~14 km from KLGA
 and ~8 km from Central Park.
 
-## Open questions (the venue view waits for these)
+## Open questions
 
-- **Q1. Which Polymarket?** Polymarket US (CFTC, CLI-based, KNYC/KMDW/…, 6 cities) or
-  Polymarket.com (METAR-based, KLGA/KORD/KDAL/…)? Your prompt describes the METAR rule with KLGA,
-  i.e. Polymarket.com. If you have the "TEMPWU/METAR" filing you mentioned, please send its link.
-- **Q2. Polymarket.com reading rule.** Please paste the "Rules" text of one current US market
-  (e.g. NYC highest temperature): does it count only routine METARs or SPECIs too? Whole °F from
-  the METAR body, or the T-group converted? How is °C→°F rounded? I won't implement "highest
-  routine METAR" until I have the exact text.
-- **Q3. Robinhood.** Its markets now settle on a NOAA RTMA grid point, not a station, and we don't
-  ingest RTMA. Options: (a) show Robinhood as "settles on NOAA RTMA at <point>; we don't have that
-  data" with no number; (b) show our nearest station's reading clearly labelled "not Robinhood's
-  source"; (c) add RTMA ingest later (a v3 data source on NODD AWS) and show the grid value then;
-  (d) leave Robinhood out of the toggle for now. I suggest (a) now and (c) as a later phase.
-- **Q4. Kalshi.** Its rules now name The Weather Company (weather.com/kalshi) as the first source
-  for the CLI location's max/min, NWS second. OK to describe Kalshi as "the high at <CLI
-  location> as reported by The Weather Company (NWS climate report location)" and to compute "our
-  reading so far" from that station? Also: remove Kalshi from KDTW (no market) and add it to KOKC?
+- **Q2:** the polymarket.com Rules text (you're pasting it). Until then: Polymarket (intl) shows station
+  + source, no number.
+- Which current Polymarket US markets are TEMPMETARD (METAR) rather than CLI (see above).
+- Lows: Polymarket (intl) low markets confirmed for NYC (KLGA) only; Robinhood lows confirmed for New
+  York and Chicago only. Other lows are listed only after their pages are checked.
 
 ## Sources (checked 2026-12-04)
 
@@ -133,8 +168,10 @@ and ~8 km from Central Park.
 - Kalshi help: https://help.kalshi.com/markets/popular-markets/weather-markets (dated July 22, 2026).
 - Polymarket US weather FAQ: https://docs.polymarket.us/faqs/weather-faqs ; rulebook
   https://polymarketexchange.com/files/legal/Polymarket%20US%20Rulebook%20(2026.08.05).pdf (no weather terms).
-- Polymarket.com events: https://polymarket.com/event/highest-temperature-in-nyc-on-december-5-2026
-  (and Chicago, Dallas, Atlanta, Miami) — Resolution Source only.
+- Polymarket.com events (Resolution Source ids=): https://polymarket.com/event/highest-temperature-in-nyc-on-december-5-2026
+  and the same slug for chicago, dallas, atlanta, miami, seattle, denver, houston, san-francisco,
+  austin, los-angeles; lowest-temperature-in-nyc-on-december-5-2026.
+- QCX LLC (Polymarket US) CFTC filing, 2026-11-18: https://www.cftc.gov/filings/orgrules/rules11182655567.pdf
 - Robinhood event pages (current): https://robinhood.com/us/en/prediction-markets/climate/events/daily-high-temperature-in-new-york-december-4-2026-dec-04-2026/
   and the same pattern for the 23 other city/low pages; hub https://robinhood.com/us/en/prediction-markets/climate/ .
   June 2026 Weather Underground pages, e.g. …/new-york-city-daily-temperature-high-june-25-2026-jun-25-2026/.

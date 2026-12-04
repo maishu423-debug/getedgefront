@@ -15,7 +15,7 @@ The order to work through the guides is in [README.md](README.md).
 | A5 | [ ] Google sign-in app published ("In production") | you | open | [google-publish.md](google-publish.md). Branding verified on ______, published on ______ |
 | A6 | [ ] Backup restore drill passed | you (run) + Claude (check) | open | [../restore.md](../restore.md): run link ______, duration ______, counts match ±1 day |
 | A7 | [ ] Monitoring on and alerts reach you | you | open | [monitoring.md](monitoring.md): UptimeRobot monitors up; test alert received on ______; `ALERT_EMAIL` test received on ______ |
-| A8 | [ ] 48 h continuous 5-minute data, no unexplained gaps | Claude | open | `GET https://getedgefront.com/api/status/hf-coverage?hours=48` after the Phase 11 merge; table in the Phase 11 report |
+| A8 | [x] 48 h continuous 5-minute data, no unexplained gaps | Claude | done | `/api/status/hf-coverage?hours=48` at 2026-12-04 10:55Z: 26/26 feed stations, **0 gaps over 15 min**, 98.5 % of 5-minute slots overall (the newest ~25 min not arrived yet); lowest KSEA 92.9 %, KBOS 93.9 %, KMSP 96.4 %, all single missing slots; delay P50 12–13 min, P95 18–19 min |
 
 ## B. Other launch items
 

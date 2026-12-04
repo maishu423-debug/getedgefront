@@ -27,7 +27,7 @@ class SourceRef(BaseModel):
 
 
 class VenueOut(BaseModel):
-    venue: Literal["kalshi", "polymarket", "robinhood"]
+    venue: Literal["kalshi", "polymarket", "robinhood", "polymarket_us"]
     kind: Literal["high", "low"]
     market: str | None
     settlement_source: str | None
@@ -328,6 +328,106 @@ class HfStatusOut(BaseModel):
     rounding_check: HfRoundingCheckOut
 
 
+# ---------------------------------------------------------------- v3 Phase 12: nearby stations
+
+
+NearbySource = Literal["metar", "speci", "hfmetar"]
+
+
+class NearbyWindOut(BaseModel):
+    dir_deg: int | None = Field(description="Direction the wind blows from; None = calm/variable")
+    kt: int | None
+    gust_kt: int | None
+    variable: bool = False
+
+
+class NearbyReadingOut(BaseModel):
+    source: NearbySource
+    observed_at: datetime
+    age_minutes: int
+    temp: TempValueOut
+    wind: NearbyWindOut
+
+
+class NearbyChangeOut(BaseModel):
+    """Latest minus the reading closest to 30 min earlier (20-40 min window)."""
+
+    f: float = Field(description="Unrounded difference, °F (from each reading's f_exact)")
+    f_rounded: int = Field(description="Whole °F, NWS rounding")
+    minutes: float = Field(description="How far back the earlier reading is")
+    from_source: NearbySource
+    from_observed_at: datetime
+
+
+class NearbyExtremeOut(BaseModel):
+    temp: TempValueOut
+    observed_at: datetime
+    source: NearbySource
+
+
+class NearbyStationOut(BaseModel):
+    station_id: str
+    name: str
+    is_settlement: bool = Field(description="The settlement station itself (pinned first)")
+    also_settlement: bool = Field(description="A neighbour that is also a settlement station")
+    distance_km: float
+    bearing_deg: float | None
+    compass: str | None
+    upwind: bool
+    network: str | None
+    five_minute: bool | None
+    latest: NearbyReadingOut | None
+    change_30: NearbyChangeOut | None
+    high_so_far: NearbyExtremeOut | None
+    low_so_far: NearbyExtremeOut | None
+    no_recent_reading: bool = Field(description="No reading in the last 75 minutes")
+
+
+class NearbyOrderOut(BaseModel):
+    basis: Literal["wind", "calm", "variable", "missing"]
+    note: str | None = Field(description='e.g. "wind calm: sorted by distance"')
+    wind_from_deg: int | None
+    wind_kt: int | None
+
+
+class NearbyNoticeOut(BaseModel):
+    station_id: str
+    text: str = Field(description="Observed facts only; never advice")
+
+
+class NearbyResponse(BaseModel):
+    generated_at: datetime
+    station_id: str
+    approved: bool = Field(description="The neighbour list is owner-approved (data/nearby.yaml)")
+    order: NearbyOrderOut
+    stations: list[NearbyStationOut] = Field(
+        description="The settlement station first, then neighbours upwind first, then by distance"
+    )
+    notice: NearbyNoticeOut | None
+
+
+class MapNearbyOut(BaseModel):
+    station_id: str
+    name: str
+    lat: float
+    lon: float
+    settlements: list[str]
+    also_settlement: bool
+    latest: NearbyReadingOut | None
+    change_30: NearbyChangeOut | None
+    no_recent_reading: bool
+
+
+class MapNearbyResponse(BaseModel):
+    generated_at: datetime
+    stations: list[MapNearbyOut]
+
+
+class NearbyStatusOut(BaseModel):
+    reporting_75m: int
+    total: int
+
+
 class HfGapOut(BaseModel):
     start: datetime
     end: datetime
@@ -359,6 +459,7 @@ class StatusResponse(BaseModel):
     generated_at: datetime
     sources: list[SourceStatus]
     hfmetar: HfStatusOut | None = None
+    nearby: NearbyStatusOut | None = None
 
 
 # ---------------------------------------------------------------- daily summaries (Phase 3)
@@ -649,13 +750,16 @@ class MapStationOut(BaseModel):
     tz: str
     lat: float | None
     lon: float | None
-    venues: list[Literal["kalshi", "polymarket", "robinhood"]] = Field(
+    venues: list[Literal["kalshi", "polymarket", "robinhood", "polymarket_us"]] = Field(
         description="Venues that use this station (registry), in a fixed order"
     )
     status: DataStatus
     in_feed: bool
     hf_latest: HfReadingOut | None
     hf_so_far: HfSoFarOut
+    change_30: NearbyChangeOut | None = Field(
+        default=None, description="v3 Phase 12: 30-minute change (METAR + 5-minute)"
+    )
     metar: MetarSideOut
 
 

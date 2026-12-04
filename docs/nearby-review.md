@@ -1,5 +1,10 @@
 # Nearby stations: candidate list for review (v3 Phase 12)
 
+> **Approved by the owner on 2026-12-04**, with changes now in `data/nearby.yaml` (`approved: true`):
+> KPAO dropped and **KCCR** (Concord, Buchanan Field, 49.7 km NE, ASOS, 5-minute) added for KSFO;
+> **KRYW** dropped (KAUS keeps 4); **KNEN** named "Whitehouse Naval Outlying Field"; **KFHM** kept
+> with "elevation unknown". The tables below are the original candidate list.
+
 Generated 2026-12-04T10:14Z by `tools/build_nearby.py` (data: `data/nearby_candidates.json`). **Not live until you approve it**; then it is stored in `data/nearby.yaml` and seeded into the `nearby_stations` table.
 
 ## How the list was built

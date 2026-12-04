@@ -23,7 +23,8 @@ def test_real_registry_is_valid() -> None:
     assert by_id["KNYC"].tz == "America/New_York"
     assert by_id["KPHX"].tz == "America/Phoenix"
     assert by_id["KSDF"].tz == "America/Kentucky/Louisville"
-    assert all(v.verified is False for e in entries for v in e.venues)
+    # v3 Phase 12: every mapping verified from the venues' published rules (docs/venues.md)
+    assert all(v.verified and v.rules_url and v.verified_at for e in entries for v in e.venues)
     assert {v.venue for v in by_id["KATL"].venues} == {
         Venue.kalshi,
         Venue.polymarket,
@@ -70,7 +71,7 @@ def test_seed_real_registry_is_idempotent(session_factory: sessionmaker[Session]
         first = seed(s, entries)
     assert len(first.stations_inserted) == 28
     assert first.venues_inserted == sum(len(e.venues) for e in entries)
-    assert first.unverified_venues == first.venues_inserted
+    assert first.unverified_venues == 0
 
     with session_scope(session_factory) as s:
         second = seed(s, entries)

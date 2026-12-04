@@ -39,7 +39,9 @@ from edgefront_core.alert_email import AlertMailer
 from edgefront_core.db import session_scope
 from edgefront_core.hf_store import SOURCE, HfReading, last_ingested_at, upsert_readings
 from edgefront_core.http import UpstreamError, get_with_retry
-from edgefront_core.models import HfFile, HfObservation, Station
+from edgefront_core.models import HfFile, HfObservation
+from edgefront_core.nearby import ingest_station_ids
+from edgefront_core.settings import get_settings
 from edgefront_core.source_health import record_failure, record_success
 from edgefront_core.timeutil import as_utc, utcnow
 from edgefront_worker.memory import rss_mb
@@ -426,7 +428,8 @@ class HfmetarIngest:
             return m
         m.files_listed = len(files)
         with session_scope(factory) as s:
-            stations = set(s.scalars(select(Station.id).where(Station.active)))
+            # the 28 settlement stations, plus the reviewed neighbours once approved (v3 Phase 12)
+            stations = set(ingest_station_ids(s, get_settings()))
             known = {
                 f.name: (as_utc(f.modified_at), f.size_bytes) for f in s.scalars(select(HfFile))
             }

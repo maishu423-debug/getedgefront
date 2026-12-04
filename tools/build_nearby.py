@@ -240,7 +240,7 @@ def main() -> None:
             rows.append({
                 "id": nid, "name": nm.get("name") or c["awc_name"], "lat": round(lat, 5),
                 "lon": round(lon, 5), "elev_m": nm.get("elev_m"), "distance_km": round(d, 1),
-                "bearing_deg": round(b), "compass": compass(b),
+                "bearing_deg": round(b) % 360, "compass": compass(b),
                 "network": "ASOS" if nid in asos else "AWOS/other",
                 "five_minute": nid in madis, "settlement": nid in settle,
                 "cadence": cadence(day.get(nid), 24) if nid in day else

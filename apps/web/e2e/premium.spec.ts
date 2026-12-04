@@ -27,11 +27,18 @@ const PREMIUM_ROUTES = [
   "/api/premium/stations/KDFW/hf-current",
   "/api/premium/stations/KDFW/hf?hours=6",
   "/api/premium/stations/KDFW/hf?hours=24",
+  // v3 Phase 12
+  "/api/premium/stations/KDFW/nearby",
+  "/api/premium/map/nearby?bbox=-97.6,32.6,-96.6,33.4",
 ];
 
 /** Strings that only appear in 5-minute data (never in the free METAR rendering). */
 // ("hfmetar" alone is allowed: the public /status block of the status strip is named so.)
-const PREMIUM_MARKERS = ['"source":"hfmetar"', "hf_latest", "hf_so_far", "5-MIN", "· reading "];
+const PREMIUM_MARKERS = [
+  '"source":"hfmetar"', "hf_latest", "hf_so_far", "5-MIN", "· reading ",
+  // v3 Phase 12: nearby values and the upwind notice
+  "change_30", "no_recent_reading", "upwind of", "dropped", "nearby-sketch",
+]; // prettier-ignore
 
 async function expect403(request: APIRequestContext) {
   for (const r of PREMIUM_ROUTES) {
@@ -174,7 +181,8 @@ test.describe("station page, Premium", () => {
     await expect(page.getByRole("button", { name: "Hourly METAR", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: "5-minute", exact: true })).toHaveAttribute("aria-disabled", "true");
     await page.waitForTimeout(1500);
-    expect(urls.filter((u) => u.includes("/api/premium/stations/KNYC"))).toEqual([]);
+    // no 5-minute requests (the Nearby section's /nearby call is expected: neighbours report)
+    expect(urls.filter((u) => /\/api\/premium\/stations\/KNYC\/hf/.test(u))).toEqual([]);
   }); // prettier-ignore
 
   test("free users see the same note on the locked tab of KNYC and KBKF (no trial pitch)", async ({ page }) => {
@@ -464,4 +472,168 @@ test.describe("Map PRO badge in the header and mobile menu", () => {
       }
     }); // prettier-ignore
   }
+});
+
+test.describe("Nearby stations (v3 Phase 12)", () => {
+  test("Premium: upwind first, the notice, 30-min change, no recent reading, the sketch", async ({ page }, info) => {
+    await userIn(page, info, "trialing");
+    await page.goto("/station/KDFW");
+    const sec = page.getByTestId("nearby");
+    await sec.scrollIntoViewIfNeeded();
+    await expect(sec.getByRole("heading", { name: "Nearby stations" })).toBeVisible();
+    await expect(sec.getByTestId("nearby-notice")).toHaveText(/^KDTO dropped \d+° in \d+ min with the wind turning north \(010° 22G31 kt\)\. It is \d+ km upwind of KDFW\.$/);
+    await expect(sec.getByTestId("nearby-sub")).toContainText(/\(KDFW wind \d{3}° at 14 kt\)/);
+    const rows = sec.getByTestId("nearby-row");
+    await expect(rows.first()).toHaveAttribute("data-station", "KDFW"); // pinned
+    await expect(rows.nth(1)).toHaveAttribute("data-station", "KDTO"); // upwind first
+    const dto = sec.locator("[data-testid=nearby-row][data-station=KDTO]");
+    await expect(dto).toContainText("UPWIND");
+    await expect(dto.locator("td").nth(3)).toHaveText(/^−\d+°$/); // 30-min change, rounded
+    await expect(sec.locator("[data-testid=nearby-row][data-station=KADS]")).toContainText("no recent reading");
+    await expect(sec.getByTestId("nearby-sketch")).toHaveAttribute("aria-label", /Sketch of KDFW and \d+ nearby stations/);
+    await axe(page, "nearby stations");
+  }); // prettier-ignore
+
+  for (const state of ["signed-out", "free", "expired"] as const) {
+    test(`${state}: names and distances only, no readings anywhere`, async ({ page }, info) => {
+      if (state !== "signed-out") await userIn(page, info, state);
+      const urls = recordRequests(page);
+      await page.goto("/station/KDFW");
+      const sec = page.getByTestId("nearby");
+      await sec.scrollIntoViewIfNeeded();
+      await expect(sec.getByTestId("nearby-locked")).toBeVisible();
+      await expect(sec.locator("[data-testid=nearby-row][data-station=KDTO]")).toContainText(/KDTO[\s\S]*\d+ km [NESW]+/);
+      // the shared trial button: "Start 7-day free trial", or "See Premium" once the trial is used
+      await expect(sec.getByTestId("nearby-locked").locator("a, button").first()).toBeVisible();
+      await expect(sec.getByTestId("nearby-notice")).toHaveCount(0);
+      expect(urls.filter((u) => u.includes("/nearby"))).toEqual([]);
+      await expect403(page.request);
+    }); // prettier-ignore
+  }
+});
+
+test.describe("venue view (v3 Phase 12 D)", () => {
+  const box = (page: Page) => page.getByTestId("settlement-box");
+  const opt = (page: Page, name: string) =>
+    page
+      .getByTestId("venue-view")
+      .getByRole("radio", { name: new RegExp(`^${name.replace(/[()]/g, (c) => `\\${c}`)}`) });
+
+  test("New York (KNYC): Kalshi by default, Polymarket (intl) points to KLGA, choice remembered", async ({ page }) => {
+    await page.goto("/station/KNYC");
+    const view = page.getByTestId("venue-view");
+    await view.scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeChecked();
+    await expect(box(page)).toContainText("Kalshi settles on The Weather Company (NWS climate report location)");
+    await expect(box(page).getByTestId("venue-rule")).toContainText("Central Park (CLINYC)");
+    await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
+    await expect(box(page)).toContainText("METAR only. 5-minute peaks are Premium.");
+    await expect(opt(page, "Polymarket (intl)")).toBeDisabled();
+    await expect(view.getByRole("link", { name: "Polymarket (intl): go to KLGA" })).toHaveAttribute("href", "/station/KLGA");
+    await page.getByTestId("venue-view").locator("label", { hasText: /^Polymarket US$/ }).click();
+    await expect(box(page)).toContainText("Polymarket US settles on NWS Daily Climate Report (CLI)");
+    await page.reload();
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Polymarket US")).toBeChecked();
+    await expect(page.locator("body")).not.toContainText(/will settle at/i);
+    await axe(page, "venue view");
+  }); // prettier-ignore
+
+  test("Chicago (KORD): Polymarket (intl) shows station and source, no number", async ({ page }) => {
+    await page.goto("/station/KORD");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeDisabled();
+    await expect(page.getByTestId("venue-view").getByRole("link", { name: "Kalshi: go to KMDW" })).toBeVisible();
+    await expect(opt(page, "Polymarket (intl)")).toBeChecked();
+    await expect(box(page)).toContainText("Aviation Weather Center METAR");
+    await expect(box(page)).toContainText("No number shown until the rule is confirmed.");
+    await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
+  }); // prettier-ignore
+
+  test("Dallas: Robinhood on KDAL is the RTMA statement plus our nearest station, no number", async ({ page }) => {
+    await page.goto("/station/KDAL");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeDisabled();
+    await page.getByTestId("venue-view").locator("label", { hasText: /^Robinhood ≈$/ }).click();
+    await expect(box(page)).toContainText(/Robinhood settles on NOAA RTMA at 32\.7795, -96\.8031 \(Dallas\); we don't have that data yet\./);
+    await expect(box(page)).toContainText(/Nearest station to Robinhood's Dallas point: KDAL, \d+\.\d km away \(not Robinhood's source\)/);
+    await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
+  }); // prettier-ignore
+
+  test("Denver (KBKF): every venue uses another station", async ({ page }) => {
+    await page.goto("/station/KBKF");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(box(page)).toContainText("No venue we track settles on KBKF");
+    await expect(opt(page, "Kalshi")).toBeDisabled();
+  }); // prettier-ignore
+
+  test("Premium (KDFW): our reading includes the 5-minute peaks", async ({ page }, info) => {
+    await userIn(page, info, "trialing");
+    await page.goto("/station/KDFW");
+    await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
+    await expect(opt(page, "Kalshi")).toBeChecked();
+    await expect(box(page)).toContainText("Highest/lowest of the METAR and 5-minute readings.");
+    await expect(box(page).getByTestId("our-high")).toContainText(/\d+ °F/);
+    await expect(box(page).getByTestId("our-reading")).toContainText("Low:");
+  }); // prettier-ignore
+});
+
+test.describe("live map, nearby stations (v3 Phase 12 F)", () => {
+  const jump = (page: Page, lon: number, lat: number, zoom: number) =>
+    page.getByTestId("map-canvas").evaluate((el, a) => {
+      const m = (el as HTMLElement & { __efMap: { jumpTo(o: object): void } }).__efMap;
+      m.jumpTo({ center: [a.lon, a.lat], zoom: a.zoom });
+    }, { lon, lat, zoom }); // prettier-ignore
+
+  test("30-min change tab, Layers menu, popup and list rows, markers by zoom", async ({ page }, info) => {
+    await userIn(page, info, "trialing");
+    await blockOpenFreeMap(page);
+    const urls = recordRequests(page);
+    await page.goto("/map");
+    await expect(page.getByTestId("map-list").getByRole("button")).toHaveCount(28, { timeout: 15_000 });
+    // 30-min change: legend and list order
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "30-min change" }).click();
+    await expect(page.getByTestId("map-legend")).toHaveAttribute("data-metric", "change");
+    await expect(page.getByTestId("map-legend")).toContainText("°F in 30 min");
+    await expect(page.getByRole("heading", { name: /30-min change, largest first/ })).toBeVisible();
+    await expect(page.getByTestId("row-KDFW")).toHaveAccessibleDescription(/30-min change (no change|(up|down) \d+ °F)/);
+    // Layers: Nearby on, the rest "Coming soon", keyboard and Esc
+    const layers = page.getByRole("button", { name: /Layers/ });
+    await layers.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.getByTestId("map-layers");
+    await expect(menu.getByRole("switch", { name: "Nearby stations" })).toBeChecked();
+    for (const n of ["Radar", "Fronts", "Clouds", "Buoys"]) await expect(menu.getByRole("switch", { name: `${n} Coming soon` })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(layers).toBeFocused();
+    // zoomed out: no neighbour data asked for
+    expect(urls.filter((u) => u.includes("/map/nearby"))).toEqual([]);
+    // select KDFW: popup rows upwind first + notice; neighbours indented in the list
+    await page.getByTestId("row-KDFW").click();
+    const panel = page.getByTestId("map-panel");
+    await expect(panel.getByTestId("panel-nearby")).toContainText("Nearby · upwind first");
+    await expect(panel.getByTestId("panel-nearby").locator(":scope > span").nth(1)).toContainText("KDTO");
+    await expect(panel.getByTestId("panel-notice")).toContainText(/^KDTO dropped \d+° in \d+ min/);
+    await expect(page.getByTestId("map-list-nearby").getByTestId("nearby-KDTO")).toBeVisible();
+    // zoom ≥ 8: the selected station's neighbours as dots, still no data call
+    await jump(page, -97.04, 32.9, 8.2);
+    await expect(page.getByTestId("map-canvas")).toHaveAttribute("data-nearby", "dots");
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveAttribute("data-kind", "dot");
+    expect(urls.filter((u) => u.includes("/map/nearby"))).toEqual([]);
+    // zoom ≥ 9.5: values for every neighbour in view, loaded by bbox
+    await jump(page, -97.2, 33.2, 9.7);
+    await expect(page.getByTestId("map-canvas")).toHaveAttribute("data-nearby", "values");
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveAttribute("data-kind", "value");
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveText(/^(−|\+)?\d+°$|^—$/);
+    await expect.poll(() => urls.filter((u) => /\/api\/premium\/map\/nearby\?bbox=-?\d/.test(u)).length).toBeGreaterThan(0);
+    // zoom ≥ 11: with the station id
+    await jump(page, -97.2, 33.2, 11.2);
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveText(/^KDTO /);
+    // Nearby off: gone
+    await layers.click();
+    await page.getByTestId("map-layers").getByRole("switch", { name: "Nearby stations" }).uncheck();
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveCount(0);
+    await axe(page, "map nearby");
+  }); // prettier-ignore
 });

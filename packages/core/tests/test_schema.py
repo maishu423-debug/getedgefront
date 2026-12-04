@@ -25,6 +25,7 @@ EXPECTED_TABLES = {
     "source_health",
     "hf_observations",  # v2 Phase 9
     "hf_files",
+    "nearby_links",  # v3 Phase 12
 }
 
 

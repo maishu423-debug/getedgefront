@@ -15,14 +15,22 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from edgefront_core.db import get_engine, make_sessionmaker, session_scope
-from edgefront_core.models import Station, StationVenue
-from edgefront_core.registry import StationEntry, load_registry, registry_path
+from edgefront_core.models import NearbyLink, Station, StationVenue
+from edgefront_core.registry import (
+    NearbyRegistry,
+    StationEntry,
+    load_nearby,
+    load_registry,
+    registry_path,
+)
+from edgefront_core.timeutil import as_utc
 
 
 @dataclass
@@ -47,10 +55,17 @@ class SeedResult:
         )
 
 
+def _same(a: object, b: object) -> bool:
+    """Equal values; datetimes compared in UTC (SQLite returns them without a time zone)."""
+    if isinstance(a, datetime) and isinstance(b, datetime):
+        return as_utc(a) == as_utc(b)
+    return a == b
+
+
 def _apply(obj: object, values: dict[str, object]) -> bool:
     changed = False
     for k, v in values.items():
-        if getattr(obj, k) != v:
+        if not _same(getattr(obj, k), v):
             setattr(obj, k, v)
             changed = True
     return changed
@@ -127,6 +142,58 @@ def seed(session: Session, entries: list[StationEntry]) -> SeedResult:
     return res
 
 
+@dataclass
+class NearbyResult:
+    neighbours_inserted: int = 0
+    neighbours_updated: int = 0
+    links: int = 0
+    links_deleted: int = 0
+
+
+def seed_nearby(session: Session, reg: NearbyRegistry) -> NearbyResult:
+    """v3 Phase 12: neighbour station rows (role "nearby", never active) and the links. A neighbour
+    that is itself a settlement station (KLGA for KNYC) keeps its settlement row; only the link is
+    added. Takes the settlement station's time zone (same metro) for the climate day."""
+    out = NearbyResult()
+    stations = {s.id: s for s in session.scalars(select(Station))}
+    wanted: set[tuple[str, str]] = set()
+    for sid, rows in reg.stations.items():
+        home = stations.get(sid)
+        if home is None or home.role != "settlement":
+            continue
+        for rank, n in enumerate(rows, 1):
+            st = stations.get(n.id)
+            vals: dict[str, object] = {
+                "name": n.name[:120], "official_name": n.name[:160], "city": home.city,
+                "state": (n.state or home.state)[:2], "lat": n.lat, "lon": n.lon,
+                "elevation_m": n.elev_m, "tz": home.tz, "day_basis": "LST",
+            }  # fmt: skip
+            if st is None:
+                st = Station(id=n.id, role="nearby", active=False, **vals)
+                session.add(st)
+                stations[n.id] = st
+                out.neighbours_inserted += 1
+            elif st.role == "nearby" and _apply(st, vals):
+                out.neighbours_updated += 1
+            wanted.add((sid, n.id))
+            link_vals: dict[str, object] = {
+                "rank": rank, "distance_km": n.distance_km, "bearing_deg": n.bearing_deg,
+                "network": n.network, "five_minute": n.five_minute,
+            }  # fmt: skip
+            link = session.get(NearbyLink, (sid, n.id))
+            if link is None:
+                session.add(NearbyLink(settlement_id=sid, neighbour_id=n.id, **link_vals))
+            else:
+                _apply(link, link_vals)
+            out.links += 1
+    session.flush()
+    for link in session.scalars(select(NearbyLink)):
+        if (link.settlement_id, link.neighbour_id) not in wanted:
+            session.delete(link)
+            out.links_deleted += 1
+    return out
+
+
 def main(argv: list[str] | None = None) -> None:
     args = sys.argv[1:] if argv is None else argv
     path = Path(args[0]) if args else registry_path()
@@ -136,6 +203,9 @@ def main(argv: list[str] | None = None) -> None:
     factory = make_sessionmaker(get_engine())
     with session_scope(factory) as s:
         res = seed(s, entries)
+    nearby = load_nearby()
+    with session_scope(factory) as s:
+        nres = seed_nearby(s, nearby)
     out = sys.stdout
     out.write(f"seed: {len(entries)} stations in {path}\n")
     out.write(f"  stations inserted:    {len(res.stations_inserted)} {res.stations_inserted}\n")
@@ -148,6 +218,11 @@ def main(argv: list[str] | None = None) -> None:
         f"{res.venues_inserted}/{res.venues_updated}/{res.venues_deleted}\n"
     )
     out.write(f"  UNVERIFIED venue mappings: {res.unverified_venues}\n")
+    state = "approved" if nearby.approved else "NOT approved: no ingest"
+    out.write(
+        f"  nearby ({state}): {nres.links} links, {nres.neighbours_inserted} new / "
+        f"{nres.neighbours_updated} updated neighbour stations, {nres.links_deleted} removed\n"
+    )
     out.write("  result: " + ("changes applied\n" if res.changed else "no changes (idempotent)\n"))
 
 

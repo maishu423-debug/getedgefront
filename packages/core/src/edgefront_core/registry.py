@@ -92,3 +92,57 @@ def load_registry(path: Path | None = None) -> list[StationEntry]:
     if dupes:
         raise ValueError(f"{p}: duplicate station ids {sorted(dupes)}")
     return entries
+
+
+# ---------------------------------------------------------------- v3 Phase 12: nearby stations
+
+
+class NearbyEntry(BaseModel):
+    id: str = Field(pattern=r"^[A-Z0-9]{3,5}$")
+    name: str
+    state: str | None = None
+    lat: float
+    lon: float
+    elev_m: float | None = None
+    distance_km: float = Field(ge=0, le=50)
+    bearing_deg: float = Field(ge=0, le=360)
+    network: str | None = None
+    five_minute: bool = False
+
+    @field_validator("bearing_deg")
+    @classmethod
+    def _wrap(cls, v: float) -> float:
+        return v % 360  # 359.6° rounds to 360 = north (0)
+
+
+class NearbyRegistry(BaseModel):
+    """data/nearby.yaml: the reviewed neighbours per settlement station (up to 8, closest first).
+    `approved` stays false until the owner approves docs/nearby-review.md; neighbour ingest runs
+    only when it is true (and NEARBY_INGEST_ENABLED=true)."""
+
+    approved: bool = False
+    radius_km: float = 50.0
+    stations: dict[str, list[NearbyEntry]] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _caps(self) -> NearbyRegistry:
+        for sid, rows in self.stations.items():
+            if len(rows) > 8:
+                raise ValueError(f"{sid}: more than 8 neighbours")
+            if [r.distance_km for r in rows] != sorted(r.distance_km for r in rows):
+                raise ValueError(f"{sid}: neighbours must be closest first")
+            ids = [r.id for r in rows]
+            if len(set(ids)) != len(ids) or sid in ids:
+                raise ValueError(f"{sid}: duplicate neighbour or itself")
+        return self
+
+
+def nearby_path() -> Path:
+    return Path(os.environ.get("NEARBY_FILE", str(DEFAULT_PATH.parent / "nearby.yaml")))
+
+
+def load_nearby(path: Path | None = None) -> NearbyRegistry:
+    p = path or nearby_path()
+    if not p.exists():
+        return NearbyRegistry()
+    return NearbyRegistry.model_validate(yaml.safe_load(p.read_text(encoding="utf-8")) or {})
