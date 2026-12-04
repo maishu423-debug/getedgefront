@@ -710,3 +710,65 @@ Q31–Q34 in §14.
 - 2026-11-28 — **Phase 9 accepted and closed** (owner): PR #5 merged (`31fe675`), `HF_INGEST_ENABLED=true` in production since 06:27Z, 26 stations reporting, rounding check 13/13, no errors. The 48 h continuous-data check moves to Phase 11. **Phase 10 (Premium UI + map)** started on `v2-phase-10-premium-ui`.
 - 2026-11-28 — **Phase 9 B4–B8 built** on `v2-phase-9-hfmetar`: migration 0010 (`hf_observations`, `hf_files`), retention 7 days, worker job `hfmetar` behind `HF_INGEST_ENABLED` (off by default), 5-minute high/low so far with QC exclusions, internal endpoints `/hf`, `/hf-current`, `/map`, `/status` `hfmetar` block incl. the ongoing rounding check. Tests use the real cropped fixtures, including the real rewrite (3 new rows, QC-only changes, 0 value revisions). One full real file: ~0.3 s and ~57 MB peak to parse. **Live delay** (2026-11-28, real LDM API): observation → LDM file P50 12 min / P95 17 min (MADIS receives in ~2.3 min; the rest is upstream file production), so per-station "stale" is 30 min (`HF_STATION_STALE_MINUTES`); the 15-min alert is for no new readings at all.
 - 2026-11-27 — **Phase 9 B6/B9 (done before the real 5-minute file):** METAR `low_so_far` (6-hour minimum groups inside the day) on the board and `/current`; structured temperatures `{c, f_exact, f_rounded, f_possible, precision, source, observed_at}`; rounding changed to the **NWS rule** (FMH-1 §2.6.3, floor(x+0.5), integer maths) from "half away from zero" (differs only for negative °F at exactly .5, i.e. below −17.8 °C); shared vectors `packages/core/tests/fixtures/temp_cases.json` run by Python and TypeScript. **Q36:** 27 of 28 stations measure in whole °F (every T-group value within ±0.09 °F of a whole °F, 3,031 reports; 18 % expected by chance); KBKF measures in °C → `stations.native_temp_unit` (migration 0009) + weekly drift check (worker, Mondays 10:00 UTC). ASOS °F→tenths °C is nearest (3,031/3,031); METAR body whole °C = NWS half-up of the T-group (3,121/3,125; the 4 exceptions are KSDF reports with the `$` maintenance flag). Free UI: station cards (current, high, new low) with "62.96 °F unrounded · 17.2 °C" (whole °C: "· reading 62–63 °F"); board High/Low so far "at 2:53 PM · 62.96°"; /sources paragraph.
+
+---
+
+## v3: more Premium value
+
+> Starts **after the v2 public launch (Phase 11)**. Research: `claude/RESEARCH_v3_premium_features.md`. Designs: canvas page **"v3 Premium+"**: StationV3 (new parts only), **StationV3Full** (whole station page), Climate, **MapV3** (map layers); Alerts is a bucket-list design.
+> Rules unchanged:
+> - data only, no trade advice;
+> - never fabricate or interpolate data;
+> - every value shows its source and time;
+> - phase branches, merged only with owner approval and green Postgres CI (merges auto-deploy).
+>
+> Last updated: 2026-12-03.
+
+### 1. Goal
+Make Premium worth $20/month on its own merits. Traders should see:
+- what's coming (nearby/upwind stations);
+- the exact number each venue settles on;
+- how today compares with history;
+- what the forecasts say, as ranges;
+- (later, bucket list) news the moment it happens (alerts).
+
+### 2. Free vs Premium (v3 additions)
+| Feature | Free | Premium |
+|---|---|---|
+| Venue toggle (Kalshi / Polymarket / Robinhood settlement number) | ✅ | ✅ |
+| Today vs climate strip (normal high/low, record high/low for today) | ✅ | ✅ |
+| Release schedule (next DSM / CLI expected) | ✅ | ✅ |
+| Nearby stations panel + map layer (upwind first) | 🔒 teaser (names only) | ✅ live |
+| Climate charts (year band, how-often, monthly, calendar, top-10) | 🔒 teaser | ✅ |
+| NBM forecast ranges, model accuracy, rise-left-today, NWS forecast changes | 🔒 | ✅ |
+| Rain/snow tracker, radar loop | 🔒 | ✅ |
+| Metro index estimate, sea-breeze panel, satellite | 🔒 | ✅ |
+| API access | — | Separate "Pro + API" plan (Phase 17) |
+
+### 3. Data sources added in v3 (all public / commercial use OK)
+- **Nearby ASOS/AWOS stations:** METAR (aviationweather.gov) plus MADIS 5-minute (already in our LDM feed; we just stop filtering to the 28). The station list and coordinates come from the NWS / IEM station metadata.
+- **RCC-ACIS** (`data.rcc-acis.org`): daily history, records and normals per station. NCEI 1991–2020 normals.
+- **NBM text bulletins:** NBP (percentiles of daily max/min), NBH (hourly), from NOMADS/AWS.
+- **HRRR:** hourly temperature for the rest of today, from NODD AWS.
+- **MRMS / NEXRAD:** radar and rain estimates, from NODD AWS. **NDBC / CO-OPS** buoys and coastal stations. **GOES** satellite.
+- **Not allowed:** real-time aircraft data, restricted mesonets, Weather Underground personal stations (unless licensed later, e.g. Synoptic).
+
+### 4. Phases
+| Phase | Scope | Done when |
+|---|---|---|
+| **12. Nearby stations + venue view** | Neighbour registry (public ASOS/AWOS within 50 km of each settlement station, with distance and bearing; owner reviews the list); ingest their METAR + 5-minute data; **upwind-first sorting** from the settlement station's current wind; "change in the last 30 min" per neighbour; **Nearby panel** on the station page and a **neighbour layer on the map** (Premium) with a **layers panel** (settlement, nearby; later layers show as "coming") and a **30-min change** metric; **venue toggle** (Kalshi = CLI-style incl. 5-minute/6-hour peaks; Polymarket = highest routine METAR, whole °F; Robinhood = the named WU station, e.g. NYC → KLGA, shown as "our reading of that station", since we don't have WU's numbers); venue → station mapping in the registry | All 28 stations have reviewed neighbour lists; the panel and map layer show live values; the venue toggle shows the right station and rule for each venue with tests; free users see the teaser only |
+| **13. Climate + release schedule** | ACIS ingest (history since record start, records, normals), refreshed daily; the **free strip** (normal, record, today's departure); **Premium Climate section**: year-at-a-glance band chart, "how often" histogram (this date ±7 days), monthly summary, calendar heatmap, top-10 lists; **release schedule** learned from our own DSM/CLI arrival times (median per station), with the "next expected" time | Charts match ACIS spot checks; the schedule shows per-station medians; Lighthouse accessibility ≥ 95; every chart has a text summary/table alternative |
+| **14. Forecast intelligence** | NBM NBP percentiles → chance for each 2 °F range (labelled "NBM model probability"); **model accuracy** per station/model/lead (bias, MAE, 30/90 days) from stored forecasts vs CLI; **rise left today** (high so far vs HRRR/NBM hourly max for the rest of the day, plus the typical time of the daily high for this station/month); **NWS forecast evolution** chart | The range chances sum to 100%; accuracy is verified on a hand-checked sample; no wording that recommends a trade |
+| **15. Rain & snow** | Daily and month-to-date precipitation (METAR hourly, CLI), the trace = 0 rule spelled out, a Kalshi rain market view; an MRMS radar loop and rain estimate around each station; **radar layer on the live map**; snowfall month-to-date | Month-to-date matches CLI; the radar loop loads within 3 s and is accessible (pause, alt text); clearly labelled "radar estimate, not official" |
+| **16. Extras** | Kalshi metro index **estimate** from our 5-minute data with Kalshi's published weights/offsets (clearly "estimate"); **sea-breeze panel** (nearest buoy/coastal station: sea temp, onshore wind) for coastal stations; **GOES** visible/cloud loop; **map layers: fronts (NOAA WPC surface analysis), clouds (GOES), buoys & coastal stations (NDBC/CO-OPS)** | Each extra labelled with its source and limits; owner approves each before launch |
+| **17. Plans & API** | Annual plan ($200/yr); a "Pro + API" plan (~$49/mo): read-only REST API with keys, rate limits, docs; CSV export | Stripe plans live; API keys can be created and revoked; usage metered |
+
+Each phase gets its own prompt file (`PROMPT_v3_phase12_*.md` …) when we start it.
+
+### 5. Bucket list (later, not scheduled)
+- **Alerts:** email + browser push (and maybe Telegram/SMS). Rule types: new high/low so far, crosses °F, CLI/DSM issued, 5-minute above the METAR high, upwind drop/wind shift, data delayed. Open: iPhone push needs "Add to Home Screen"; limits per user (suggested 25 rules / 50 notifications a day). Design exists: canvas `Alerts.dc.html`.
+
+### 6. Decisions (owner, 2026-12-03)
+- **Q40:** nearby radius **50 km, up to 8 neighbours** per station. Approved.
+- **Q41/Q42:** alerts moved to the **bucket list**; decide channels and limits later.
+- **Q43:** annual plan **$200/yr**. Approved (built in Phase 17).
