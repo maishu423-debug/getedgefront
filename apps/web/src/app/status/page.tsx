@@ -43,13 +43,18 @@ export default function StatusPage() {
 async function Feeds() {
   const res = await getStatus();
   if (!res.ok) return <UpstreamDown what="The status service" />;
-  const { generated_at, sources, hfmetar } = res.data;
+  const { generated_at, sources, hfmetar, nearby } = res.data;
   return (
     <>
       <p className="-mt-3 font-mono text-[12.5px] text-muted-2" data-testid="status-generated">
         Checked {formatZulu(generated_at)}
         <RelativeAge iso={generated_at} prefix=" · " />
       </p>
+      {nearby && nearby.total ? (
+        <p className="-mt-3 text-[13px] text-text-2" data-testid="status-nearby">
+          Nearby stations reporting in the last 75 min: {nearby.reporting_75m} of {nearby.total}
+        </p>
+      ) : null}
       <ul className="flex flex-col divide-y divide-hairline rounded-[14px] border border-border bg-surface">
         {hfmetar ? <FiveMinute hf={hfmetar} now={generated_at} /> : null}
         {sources.filter((s) => s.key !== "worker").map((s) => (

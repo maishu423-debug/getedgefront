@@ -268,6 +268,8 @@ export interface StatusResponse {
   generated_at: string;
   sources: SourceStatus[];
   hfmetar?: HfStatus | null;
+  /** v3 Phase 12: neighbour stations with a reading in the last 75 minutes */
+  nearby?: { reporting_75m: number; total: number } | null;
 }
 
 export interface Wind {
