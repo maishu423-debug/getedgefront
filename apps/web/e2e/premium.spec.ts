@@ -501,7 +501,7 @@ test.describe("Nearby stations (v3 Phase 12)", () => {
       const sec = page.getByTestId("nearby");
       await sec.scrollIntoViewIfNeeded();
       await expect(sec.getByTestId("nearby-locked")).toBeVisible();
-      await expect(sec.locator("[data-testid=nearby-row][data-station=KDTO]")).toContainText(/KDTO.*\d+ km [NESW]+/s);
+      await expect(sec.locator("[data-testid=nearby-row][data-station=KDTO]")).toContainText(/KDTO[\s\S]*\d+ km [NESW]+/);
       // the shared trial button: "Start 7-day free trial", or "See Premium" once the trial is used
       await expect(sec.getByTestId("nearby-locked").locator("a, button").first()).toBeVisible();
       await expect(sec.getByTestId("nearby-notice")).toHaveCount(0);
