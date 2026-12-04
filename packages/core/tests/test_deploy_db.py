@@ -24,7 +24,11 @@ def test_deploy_db_is_idempotent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
         eng = create_engine(url)
         with eng.connect() as c:
             assert c.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-            assert c.execute(select(func.count()).select_from(Station)).scalar_one() == 28
+            count = select(func.count()).select_from(Station)
+            assert c.execute(count.where(Station.role == "settlement")).scalar_one() == 28
+            # v3 Phase 12: the reviewed neighbours are seeded too (never active, never on the board)
+            assert c.execute(count.where(Station.role == "nearby")).scalar_one() == 159
+            assert c.execute(count.where(Station.active)).scalar_one() == 28
         eng.dispose()
     finally:
         settings.get_settings.cache_clear()
