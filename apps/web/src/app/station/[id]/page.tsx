@@ -6,6 +6,7 @@ import { PageShell } from "@/components/Chrome";
 import { DailySummaries } from "@/components/station/DailySummaries";
 import { ForecastCard } from "@/components/station/ForecastCard";
 import { HfReadings } from "@/components/station/HfReadings";
+import { NearbyStations } from "@/components/station/NearbyStations";
 import { MetarReports } from "@/components/station/MetarReports";
 import { ModelGuidance } from "@/components/station/ModelGuidance";
 import { ObservedChart } from "@/components/station/ObservedChart";
@@ -191,6 +192,7 @@ async function StationContent({ params }: { params: PageProps<"/station/[id]">["
         <ForecastCard fc={fc.ok ? fc.data : null} tz={st.tz} failed={!fc.ok} />
       </div>
 
+      <NearbyStations stationId={sid} />
       <Suspense fallback={<Skeleton className="h-[260px]" label="Loading daily summaries" />}>
         <DailySection sid={sid} />
       </Suspense>

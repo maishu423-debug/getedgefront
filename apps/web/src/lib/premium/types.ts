@@ -101,10 +101,96 @@ export interface MapStation {
   hf_latest: HfReading | null;
   hf_so_far: HfSoFar;
   metar: MetarSide;
+  /** v3 Phase 12: change over the last 30 minutes (METAR + 5-minute), null when not computable */
+  change_30?: NearbyChange | null;
 }
 
 export interface MapResponse {
   generated_at: string;
   source: HfSourceRef;
   stations: MapStation[];
+}
+
+// ---------------------------------------------------------------- v3 Phase 12: nearby stations
+
+export type NearbySource = "metar" | "speci" | "hfmetar";
+
+export interface NearbyWind {
+  /** direction the wind blows from; null = calm / variable / missing */
+  dir_deg: number | null;
+  kt: number | null;
+  gust_kt: number | null;
+  variable: boolean;
+}
+
+export interface NearbyReading {
+  source: NearbySource;
+  observed_at: string;
+  age_minutes: number;
+  temp: TempValue;
+  wind: NearbyWind;
+}
+
+export interface NearbyChange {
+  /** unrounded difference, °F */
+  f: number;
+  f_rounded: number;
+  minutes: number;
+  from_source: NearbySource;
+  from_observed_at: string;
+}
+
+export interface NearbyExtreme {
+  temp: TempValue;
+  observed_at: string;
+  source: NearbySource;
+}
+
+export interface NearbyStation {
+  station_id: string;
+  name: string;
+  is_settlement: boolean;
+  also_settlement: boolean;
+  distance_km: number;
+  bearing_deg: number | null;
+  compass: string | null;
+  upwind: boolean;
+  network: string | null;
+  five_minute: boolean | null;
+  latest: NearbyReading | null;
+  change_30: NearbyChange | null;
+  high_so_far: NearbyExtreme | null;
+  low_so_far: NearbyExtreme | null;
+  no_recent_reading: boolean;
+}
+
+export interface NearbyResponse {
+  generated_at: string;
+  station_id: string;
+  approved: boolean;
+  order: {
+    basis: "wind" | "calm" | "variable" | "missing";
+    note: string | null;
+    wind_from_deg: number | null;
+    wind_kt: number | null;
+  };
+  stations: NearbyStation[];
+  notice: { station_id: string; text: string } | null;
+}
+
+export interface MapNearbyStation {
+  station_id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  settlements: string[];
+  also_settlement: boolean;
+  latest: NearbyReading | null;
+  change_30: NearbyChange | null;
+  no_recent_reading: boolean;
+}
+
+export interface MapNearbyResponse {
+  generated_at: string;
+  stations: MapNearbyStation[];
 }

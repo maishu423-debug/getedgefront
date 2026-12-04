@@ -15,6 +15,10 @@ of the reading. Cases the UI tests need:
   climate day), left out of the 5-minute high
 - KBOS: a 40-minute gap three hours ago
 - every station: a 5-minute peak 2 °F above the curve between two hourly METARs
+- v3 Phase 12 nearby: the reviewed neighbours are seeded; KDFW's wind blows from KDTO's direction
+  (14 kt), KDTO is 9 °F lower than 30 min earlier with the wind turned north (the upwind
+  notice), the other KDFW neighbours report steadily, KADS reports nothing ("no recent reading").
+  Other settlement stations' neighbours have no readings.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
+from sqlalchemy.orm import Session, sessionmaker
 
 from edgefront_core.db import get_engine, make_sessionmaker, session_scope
 from edgefront_core.hf_store import SOURCE as HF_SOURCE
@@ -151,7 +156,7 @@ def seed_e2e(now: datetime) -> dict[str, int]:
     end = now.replace(second=0, microsecond=0)
     end -= timedelta(minutes=end.minute % 5 + 5)  # the newest 5-minute reading: 5-9 min ago
     start = end - timedelta(hours=HOURS)
-    out = {"metar": 0, "hf": 0}
+    out = {"metar": 0, "hf": 0, "nearby": 0}
     with session_scope(factory) as s:
         stations = list(s.scalars(select(Station).where(Station.active).order_by(Station.id)))
         for st in stations:
@@ -212,7 +217,61 @@ def seed_e2e(now: datetime) -> dict[str, int]:
         )
         record_success(s, METAR_SOURCE, now, last_item_time=now - timedelta(minutes=3))
         record_success(s, HF_SOURCE, now, last_item_time=end)
+    out["nearby"] = seed_nearby_e2e(factory, end, now)
     return out
+
+
+NOTICE_STATION, SILENT_NEIGHBOUR = "KDTO", "KADS"
+
+
+def seed_nearby_e2e(factory: sessionmaker[Session], end: datetime, now: datetime) -> int:
+    from edgefront_core.models import NearbyLink
+    from edgefront_core.registry import load_nearby
+    from edgefront_core.seed import seed_nearby
+
+    with session_scope(factory) as s:
+        seed_nearby(s, load_nearby())
+        links = list(s.scalars(select(NearbyLink).where(NearbyLink.settlement_id == "KDFW")))
+        dto = next((lk for lk in links if lk.neighbour_id == NOTICE_STATION), None)
+        if dto is None:
+            return 0
+        wind_from = round(dto.bearing_deg) % 360
+        # KDFW's wind from KDTO's direction for the last two hours (KDTO is upwind)
+        recent = select(HfObservation).where(
+            HfObservation.station_id == "KDFW",
+            HfObservation.observed_at >= end - timedelta(hours=2),
+        )
+        for h in s.scalars(recent):
+            h.wind_dir_deg, h.wind_kt = wind_from, 14
+        ids = [lk.neighbour_id for lk in links if lk.neighbour_id != SILENT_NEIGHBOUR]
+        stations = {x.id: x for x in s.scalars(select(Station).where(Station.id.in_(ids)))}
+    rows: list[HfReading] = []
+    for sid, st in stations.items():
+        if st.role == "settlement":
+            continue  # KDAL already has its own data
+        t = end - timedelta(hours=2)
+        while t <= end:
+            f = reading_f(sid, st.tz, t)
+            wind, kt, gust = 200, 9, None
+            if sid == NOTICE_STATION:
+                f = reading_f("KDFW", st.tz, t) - 2
+                if t > end - timedelta(minutes=10):  # the last two readings: colder, wind turned N
+                    f -= 9
+                    wind, kt, gust = 10, 22, 31
+            c = f_to_c(f)
+            rows.append(HfReading(
+                sid, t, received_at=t + timedelta(seconds=140), temp_c=Decimal(c),
+                temp_precision="whole_c", dewpt_c=Decimal(f_to_c(f - 12)), wind_dir_deg=wind,
+                wind_kt=kt, gust_kt=gust, altim_inhg=Decimal("30.05"), vis_mi=Decimal(10),
+                precip_in=Decimal(0), qc={"temperature": {"dd": "V", "qca": 123, "qcr": 0}},
+            ))  # fmt: skip
+            t += timedelta(minutes=5)
+    with session_scope(factory) as s:
+        upsert_readings(
+            s, rows, source_file=f"e2e.nearby.{end:%Y%m%d_%H}00.gz",
+            file_modified_at=end + timedelta(minutes=12), fetched_at=now, now=now,
+        )  # fmt: skip
+    return len(rows)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -223,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
         print("refused: APP_ENV=prod", file=sys.stderr)
         return 2
     out = seed_e2e(datetime.now(UTC))
-    print(f"e2e seed: {out['metar']} METARs, {out['hf']} 5-minute readings")
+    print(f"e2e seed: {out['metar']} METARs, {out['hf']} 5-minute readings, {out['nearby']} nearby")
     return 0
 
 

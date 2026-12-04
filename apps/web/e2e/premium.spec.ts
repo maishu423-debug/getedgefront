@@ -27,11 +27,18 @@ const PREMIUM_ROUTES = [
   "/api/premium/stations/KDFW/hf-current",
   "/api/premium/stations/KDFW/hf?hours=6",
   "/api/premium/stations/KDFW/hf?hours=24",
+  // v3 Phase 12
+  "/api/premium/stations/KDFW/nearby",
+  "/api/premium/map/nearby?bbox=-97.6,32.6,-96.6,33.4",
 ];
 
 /** Strings that only appear in 5-minute data (never in the free METAR rendering). */
 // ("hfmetar" alone is allowed: the public /status block of the status strip is named so.)
-const PREMIUM_MARKERS = ['"source":"hfmetar"', "hf_latest", "hf_so_far", "5-MIN", "· reading "];
+const PREMIUM_MARKERS = [
+  '"source":"hfmetar"', "hf_latest", "hf_so_far", "5-MIN", "· reading ",
+  // v3 Phase 12: nearby values and the upwind notice
+  "change_30", "no_recent_reading", "upwind of", "dropped", "nearby-sketch",
+]; // prettier-ignore
 
 async function expect403(request: APIRequestContext) {
   for (const r of PREMIUM_ROUTES) {
@@ -462,6 +469,44 @@ test.describe("Map PRO badge in the header and mobile menu", () => {
         const seen = await page.evaluate(() => (window as unknown as { __pill: string[] }).__pill);
         expect(seen.filter((s) => s !== "pending")).toEqual([unlocked ? "unlocked" : "locked"]);
       }
+    }); // prettier-ignore
+  }
+});
+
+test.describe("Nearby stations (v3 Phase 12)", () => {
+  test("Premium: upwind first, the notice, 30-min change, no recent reading, the sketch", async ({ page }, info) => {
+    await userIn(page, info, "trialing");
+    await page.goto("/station/KDFW");
+    const sec = page.getByTestId("nearby");
+    await sec.scrollIntoViewIfNeeded();
+    await expect(sec.getByRole("heading", { name: "Nearby stations" })).toBeVisible();
+    await expect(sec.getByTestId("nearby-notice")).toHaveText(/^KDTO dropped \d+° in \d+ min with the wind turning north \(010° 22G31 kt\)\. It is \d+ km upwind of KDFW\.$/);
+    await expect(sec.getByTestId("nearby-sub")).toContainText(/\(KDFW wind \d{3}° at 14 kt\)/);
+    const rows = sec.getByTestId("nearby-row");
+    await expect(rows.first()).toHaveAttribute("data-station", "KDFW"); // pinned
+    await expect(rows.nth(1)).toHaveAttribute("data-station", "KDTO"); // upwind first
+    const dto = sec.locator("[data-testid=nearby-row][data-station=KDTO]");
+    await expect(dto).toContainText("UPWIND");
+    await expect(dto.locator("td").nth(3)).toHaveText(/^−\d+°$/); // 30-min change, rounded
+    await expect(sec.locator("[data-testid=nearby-row][data-station=KADS]")).toContainText("no recent reading");
+    await expect(sec.getByTestId("nearby-sketch")).toHaveAttribute("aria-label", /Sketch of KDFW and \d+ nearby stations/);
+    await axe(page, "nearby stations");
+  }); // prettier-ignore
+
+  for (const state of ["signed-out", "free", "expired"] as const) {
+    test(`${state}: names and distances only, no readings anywhere`, async ({ page }, info) => {
+      if (state !== "signed-out") await userIn(page, info, state);
+      const urls = recordRequests(page);
+      await page.goto("/station/KDFW");
+      const sec = page.getByTestId("nearby");
+      await sec.scrollIntoViewIfNeeded();
+      await expect(sec.getByTestId("nearby-locked")).toBeVisible();
+      await expect(sec.locator("[data-testid=nearby-row][data-station=KDTO]")).toContainText(/KDTO.*\d+ km [NESW]+/s);
+      // the shared trial button: "Start 7-day free trial", or "See Premium" once the trial is used
+      await expect(sec.getByTestId("nearby-locked").locator("a, button").first()).toBeVisible();
+      await expect(sec.getByTestId("nearby-notice")).toHaveCount(0);
+      expect(urls.filter((u) => u.includes("/nearby"))).toEqual([]);
+      await expect403(page.request);
     }); // prettier-ignore
   }
 });

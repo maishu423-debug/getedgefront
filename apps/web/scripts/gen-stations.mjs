@@ -23,3 +23,81 @@ if (stations.length === 0) throw new Error(`no stations found in ${src}`);
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, JSON.stringify({ source: "data/stations.yaml", stations }, null, 2) + "\n");
 console.log(`gen-stations: ${stations.length} stations → src/generated/stations.json`);
+
+// v3 Phase 12: neighbour metadata (names, distances, bearings; never readings) for the station
+// page's Nearby section, so free visitors see the list without any data call. data/nearby.yaml is
+// machine-written (tools/build_nearby.py → owner review) in one fixed shape, parsed here strictly:
+// anything unexpected stops the build instead of being guessed.
+const nearbySrc = resolve(here, "../../../data/nearby.yaml");
+const nearbyOut = resolve(here, "../src/generated/nearby.json");
+const COMPASS = [
+  "N",
+  "NNE",
+  "NE",
+  "ENE",
+  "E",
+  "ESE",
+  "SE",
+  "SSE",
+  "S",
+  "SSW",
+  "SW",
+  "WSW",
+  "W",
+  "WNW",
+  "NW",
+  "NNW",
+];
+const unq = (v) => {
+  const t = v.trim();
+  if (t.startsWith("'") && t.endsWith("'")) return t.slice(1, -1).replace(/''/g, "'");
+  if (t.startsWith('"') && t.endsWith('"')) return JSON.parse(t);
+  return t;
+};
+const settleIds = new Set(stations.map((s) => s.id));
+const nearby = { approved: false, stations: {} };
+let inStations = false;
+let cur = null;
+let item = null;
+for (const line of readFileSync(nearbySrc, "utf8").split(/\r?\n/)) {
+  if (!line.trim() || line.startsWith("#")) continue;
+  let m;
+  if ((m = /^approved: (true|false)$/.exec(line))) nearby.approved = m[1] === "true";
+  else if (/^stations:\s*$/.test(line)) inStations = true;
+  else if (/^\S/.test(line)) inStations = false;
+  else if (inStations && (m = /^ {2}(K[A-Z0-9]{3}):\s*(\[\])?$/.exec(line))) {
+    cur = m[1];
+    nearby.stations[cur] = [];
+  } else if (inStations && cur && (m = /^ {2}- id: (\S+)$/.exec(line))) {
+    item = { id: unq(m[1]) };
+    nearby.stations[cur].push(item);
+  } else if (inStations && item && (m = /^ {4}(\w+): (.*)$/.exec(line))) {
+    item[m[1]] = unq(m[2]);
+  } else if (inStations)
+    throw new Error(`gen-stations: unexpected line in data/nearby.yaml: ${line}`);
+}
+for (const [sid, rows] of Object.entries(nearby.stations)) {
+  if (!settleIds.has(sid))
+    throw new Error(`gen-stations: ${sid} in nearby.yaml is not a settlement station`);
+  nearby.stations[sid] = rows.map((r) => {
+    const km = Number(r.distance_km);
+    const brg = Number(r.bearing_deg) % 360;
+    if (!r.id || !r.name || !Number.isFinite(km) || !Number.isFinite(brg)) {
+      throw new Error(`gen-stations: incomplete neighbour ${JSON.stringify(r)} for ${sid}`);
+    }
+    return {
+      id: r.id,
+      name: r.name,
+      km,
+      bearing: brg,
+      compass: COMPASS[Math.floor((brg + 11.25) / 22.5) % 16],
+      settlement: settleIds.has(r.id),
+      fiveMinute: r.five_minute === "true",
+    };
+  });
+}
+writeFileSync(nearbyOut, JSON.stringify({ source: "data/nearby.yaml", ...nearby }, null, 2) + "\n");
+const nCount = Object.values(nearby.stations).reduce((a, r) => a + r.length, 0);
+console.log(
+  `gen-stations: ${nCount} neighbours (${nearby.approved ? "approved" : "not approved yet"}) → src/generated/nearby.json`,
+);
