@@ -60,3 +60,21 @@ export const OUTLINE_STYLE = {
     },
   ],
 };
+
+/**
+ * Nearby stations on the map by zoom (v3 Phase 12 F). Below DOTS nothing; from DOTS the selected
+ * station's neighbours as plain dots (positions are built in, no data call); from VALUES every
+ * neighbour in view with its value (loaded for the visible box only); from IDS also the station id.
+ */
+export const NEARBY_DOTS_ZOOM = 8;
+export const NEARBY_VALUES_ZOOM = 9.5;
+export const NEARBY_IDS_ZOOM = 11;
+
+export type NearbyMode = "off" | "dots" | "values";
+
+export function nearbyMode(zoom: number, enabled: boolean, selected: string | null): NearbyMode {
+  if (!enabled) return "off";
+  if (zoom >= NEARBY_VALUES_ZOOM) return "values";
+  if (zoom >= NEARBY_DOTS_ZOOM && selected) return "dots";
+  return "off";
+}

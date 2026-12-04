@@ -15,7 +15,7 @@ import {
   WORKER_URL,
 } from "@/lib/map/config";
 import { layout } from "@/lib/map/overlap";
-import { BINS, binFor, STALE_COLOR } from "@/lib/map/scale";
+import { BINS, binFor, CHANGE_BINS, changeBinFor, fmtChange, STALE_COLOR } from "@/lib/map/scale";
 import {
   accessibleLabel,
   METRIC_LABEL,
@@ -27,13 +27,14 @@ import {
   type VenueKey,
 } from "@/lib/map/values";
 import { usePremiumData } from "@/lib/premium/client";
-import type { MapResponse, MapStation } from "@/lib/premium/types";
+import type { MapResponse, MapStation, NearbyResponse, NearbyStation } from "@/lib/premium/types";
 import { unroundedLine } from "@/lib/temp";
 import { formatLocalTime, formatZulu, relativeAge } from "@/lib/time";
 import { useNow } from "@/lib/hooks";
 
 import { UpstreamDown } from "../states";
 import { MapSkeletonFill } from "./MapSkeleton";
+import { NearbyLayer } from "./nearbyLayer";
 
 /**
  * The live station map for Premium members (v2 Phase 10 B5). MapLibre with OpenFreeMap; if the
@@ -93,6 +94,8 @@ export function LiveMap() {
   const [fallback, setFallback] = useState(false);
   const [hosts, setHosts] = useState<Hosts>(new Map());
   const [ready, setReady] = useState(false);
+  const [nearbyOn, setNearbyOn] = useState(true);
+  const nearbyLayer = useRef<NearbyLayer | null>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const mlRef = useRef<typeof import("maplibre-gl") | null>(null);
@@ -107,6 +110,8 @@ export function LiveMap() {
   const stations = useMemo(() => pm.data?.stations ?? [], [pm.data]);
   const byId = useMemo(() => new Map(stations.map((s) => [s.station_id, s])), [stations]);
   const shown = useMemo(() => stations.filter((s) => visibleFor(s, venue)), [stations, venue]);
+  const nb = usePremiumData<NearbyResponse>(`/api/premium/stations/${selected ?? "-"}/nearby`, !!selected && nearbyOn);
+  const nbRows = selected && nearbyOn && nb.data?.station_id === selected ? nb.data.stations.filter((r) => !r.is_settlement) : null;
 
   // ---- map: created once; the data never reloads it
   useEffect(() => {
@@ -137,6 +142,8 @@ export function LiveMap() {
       map.touchZoomRotate.disableRotation();
       map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       mapRef.current = map;
+      // e2e: zoom-level tests move the map directly (no data or state is reachable this way)
+      (mapEl.current as HTMLDivElement & { __efMap?: MlMap }).__efMap = map;
       let usingFallback = false;
       let settled = false;
       const toFallback = () => {
@@ -171,6 +178,8 @@ export function LiveMap() {
     return () => {
       disposed = true;
       if (timer) clearTimeout(timer);
+      nearbyLayer.current?.destroy();
+      nearbyLayer.current = null;
       placed.forEach((m) => m.remove());
       placed.clear();
       clusterMarkers.current.forEach((m) => m.remove());
@@ -269,6 +278,15 @@ export function LiveMap() {
     for (const [id, m] of markers.current) m.getElement().style.zIndex = id === selected ? "5" : "2";
   }, [selected, hosts]);
 
+  // ---- nearby stations layer (v3 Phase 12 F): by zoom, loaded for the visible box only
+  useEffect(() => {
+    const map = mapRef.current;
+    const ml = mlRef.current;
+    if (!map || !ml || !ready) return;
+    if (!nearbyLayer.current) nearbyLayer.current = new NearbyLayer(map, ml);
+    nearbyLayer.current.set({ enabled: nearbyOn, selected, change: metric === "change" });
+  }, [ready, nearbyOn, selected, metric]);
+
   const select = useCallback((id: string | null) => {
     setSelected(id);
     const map = mapRef.current;
@@ -330,9 +348,10 @@ export function LiveMap() {
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Seg label="Show" value={metric} onChange={setMetric}
-            items={[["now", "Now"], ["high", "High so far"], ["low", "Low so far"]]} />
+            items={[["now", "Now"], ["high", "High so far"], ["low", "Low so far"], ["change", "30-min change"]]} />
           <Seg label="Venue" value={venue} onChange={(v) => { setVenue(v); setSelected(null); }}
             items={[["all", "All"], ["kalshi", "Kalshi"], ["polymarket", "Polymarket"], ["robinhood", "Robinhood"]]} />
+          <LayersMenu nearby={nearbyOn} onNearby={setNearbyOn} />
         </div>
       </div>
 
@@ -345,8 +364,20 @@ export function LiveMap() {
                 <MapSkeletonFill />
               </div>
             ) : null}
-            {sel ? <Panel st={sel} metric={metric} now={now} onClose={closePanel} /> : null}
+            {sel ? <Panel st={sel} metric={metric} now={now} onClose={closePanel} nearby={nbRows} notice={nearbyOn && nb.data?.station_id === sel.station_id ? nb.data.notice : null} /> : null}
           </div>
+          {metric === "change" ? (
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-text-2" data-testid="map-legend" data-metric="change">
+              <span className="font-semibold">°F in 30 min</span>
+              {CHANGE_BINS.map((b) => (
+                <span key={b.label} className="inline-flex items-center gap-1">
+                  <span aria-hidden className="size-3 rounded-[3px]" style={{ background: b.color }} />
+                  {b.label}
+                </span>
+              ))}
+              <span>· — = no reading 20–40 min earlier</span>
+            </div>
+          ) : (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11.5px] text-text-2" data-testid="map-legend">
               <span className="font-semibold">°F</span>
               {BINS.map((b) => (
@@ -364,6 +395,7 @@ export function LiveMap() {
                 METAR
               </span>
           </div>
+          )}
           {fallback ? (
             <p role="status" className="text-[12.5px] font-semibold text-[#6B4600]" data-testid="map-fallback">
               {FALLBACK_NOTE}
@@ -372,14 +404,16 @@ export function LiveMap() {
           <p className="text-[12px] text-muted-2">
             Marker colour = the selected value; the number is always shown. Select a marker (click,
             or Tab then Enter) for details. Hollow markers with METAR: station not in the 5-minute
-            feed, hourly METAR shown. Grey: 5-minute data delayed.
+            feed, hourly METAR shown. Grey: 5-minute data delayed. Nearby stations (Layers): the
+            selected station&apos;s neighbours as dots from zoom 8, every neighbour in view with
+            its value from zoom 9.5, with ids from zoom 11.
           </p>
         </section>
 
         <aside aria-labelledby="h-list" className="flex min-w-0 flex-[1_1_300px] flex-col overflow-hidden rounded-[16px] border border-border bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
             <h2 id="h-list" className="font-display text-base font-semibold">
-              {metric === "high" ? "Highest so far" : metric === "low" ? "Lowest so far" : "Current temperature"}
+              {metric === "high" ? "Highest so far" : metric === "low" ? "Lowest so far" : metric === "change" ? "30-min change, largest first" : "Current temperature"}
               <span className="ml-2 text-[12px] font-normal text-muted-2">{shown.length} stations</span>
             </h2>
             <Seg label="Sort the list" value={sortBy} onChange={setSortBy} items={[["value", "Value"], ["id", "Station ID"]]} />
@@ -403,12 +437,29 @@ export function LiveMap() {
                     </span>
                     <span className="w-12 font-mono text-[13px] font-semibold">{st.station_id}</span>
                     <span className="min-w-0 flex-1 truncate text-[12.5px] text-[#3A4644]">{st.name}</span>
-                    {v.source === "metar" ? <span className="rounded-[4px] bg-[#EEF1EE] px-1 text-[9.5px] font-semibold text-text-2">METAR</span> : null}
+                    {v.source === "metar" && metric !== "change" ? <span className="rounded-[4px] bg-[#EEF1EE] px-1 text-[9.5px] font-semibold text-text-2">METAR</span> : null}
                     {v.stale ? <span className="text-[11px] text-[#6B4600]">delayed</span> : null}
-                    <span className="font-mono text-[14px] font-semibold" style={{ color: v.temp ? (v.stale ? STALE_COLOR : binFor(v.temp.f_rounded).color) : undefined }}>
-                      {v.temp ? `${v.temp.f_rounded}°` : "—"}
-                    </span>
+                    {metric === "change" ? (
+                      <span className="font-mono text-[14px] font-semibold" style={{ color: st.change_30 ? changeBinFor(st.change_30.f_rounded).color : undefined }}>
+                        {st.change_30 ? fmtChange(st.change_30.f_rounded) : "—"}
+                      </span>
+                    ) : (
+                      <span className="font-mono text-[14px] font-semibold" style={{ color: v.temp ? (v.stale ? STALE_COLOR : binFor(v.temp.f_rounded).color) : undefined }}>
+                        {v.temp ? `${v.temp.f_rounded}°` : "—"}
+                      </span>
+                    )}
                   </button>
+                  {on && nbRows?.length ? (
+                    <ul aria-label={`Nearby stations of ${st.station_id}, upwind first`} data-testid="map-list-nearby" className="border-b border-hairline bg-[#F7FAF9]">
+                      {nbRows.map((r) => (
+                        <li key={r.station_id} data-testid={`nearby-${r.station_id}`} className="flex items-center gap-2.5 py-1.5 pr-4 pl-9 text-[12px]">
+                          <span className="w-11 font-mono font-semibold">{r.station_id}</span>
+                          <span className="min-w-0 flex-1 truncate text-text-2">{r.distance_km.toFixed(0)} km {r.compass ?? ""}{r.upwind ? " · upwind" : ""}</span>
+                          <span className="font-mono">{nearbyValue(r, metric)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </li>
               );
             })}
@@ -443,10 +494,12 @@ function MarkerButton({ st, metric, on, refFn, onClick }: {
   onClick: () => void;
 }) {
   const v = valueFor(st, metric);
-  const color = v.temp ? binFor(v.temp.f_rounded).color : "#56625F";
-  const hollow = v.source === "metar";
+  const ch = metric === "change" ? st.change_30 ?? null : null;
+  const color = metric === "change" ? (ch ? changeBinFor(ch.f_rounded).color : "#56625F") : v.temp ? binFor(v.temp.f_rounded).color : "#56625F";
+  const hollow = v.source === "metar" && metric !== "change";
   const bg = hollow ? "#FFFFFF" : v.stale ? STALE_COLOR : color;
-  const shown = `${v.temp ? v.temp.f_rounded : "—"}${hollow ? " METAR" : ""}`;
+  const text = metric === "change" ? (ch ? fmtChange(ch.f_rounded) : "—") : v.temp ? String(v.temp.f_rounded) : "—";
+  const shown = `${text}${hollow ? " METAR" : ""}`;
   const label = `${shown}: ${accessibleLabel(st, metric)}${v.stale ? " (delayed)" : ""}`;
   return (
     <button
@@ -467,20 +520,23 @@ function MarkerButton({ st, metric, on, refFn, onClick }: {
         border: on ? "3px solid #101A1C" : hollow ? `2px solid ${color}` : "2px solid #FFFFFF",
       }}
     >
-      {v.temp ? v.temp.f_rounded : "—"}
+      {text}
       {hollow ? " " : null}
       {hollow ? <span className="rounded-[3px] bg-[#EEF1EE] px-[3px] font-sans text-[8.5px] font-semibold text-[#2A3533]">METAR</span> : null}
     </button>
   );
 } // prettier-ignore
 
-function Panel({ st, metric, now, onClose }: {
+function Panel({ st, metric, now, onClose, nearby, notice }: {
   st: MapStation;
   metric: Metric;
   now: number | null;
   onClose: () => void;
+  nearby: NearbyStation[] | null;
+  notice: { station_id: string; text: string } | null;
 }) {
   const vals = (["now", "high", "low"] as Metric[]).map((m) => ({ m, v: valueFor(st, m) }));
+  const ch = st.change_30 ?? null;
   const qc = st.in_feed ? st.hf_so_far.excluded_qc_count : 0;
   const latest = st.hf_latest?.observed_at;
   return (
@@ -514,6 +570,24 @@ function Panel({ st, metric, now, onClose }: {
           </div>
         ))}
       </div>
+      <span className="px-2 text-[11.5px] text-muted-2" data-testid="panel-change">
+        30-min change: {ch ? <span className="font-mono font-semibold text-ink">{fmtChange(ch.f_rounded)}</span> : "—"}
+        {ch ? ` (over ${ch.minutes} min)` : ""}
+      </span>
+      {nearby ? (
+        <div className="mt-1 flex flex-col gap-0.5 border-t border-hairline pt-1.5" data-testid="panel-nearby">
+          <span className="text-[11.5px] font-semibold text-muted">Nearby · upwind first</span>
+          {nearby.slice(0, 3).map((r) => (
+            <span key={r.station_id} className="flex items-center gap-2 text-[12px]">
+              <span className="w-11 font-mono font-semibold">{r.station_id}</span>
+              <span className="flex-1 text-text-2">{r.distance_km.toFixed(0)} km {r.compass ?? ""}{r.upwind ? " · upwind" : ""}</span>
+              <span className="font-mono">{nearbyValue(r, "now")}</span>
+              <span className="w-9 text-right font-mono text-text-2">{r.change_30 ? fmtChange(r.change_30.f_rounded) : "—"}</span>
+            </span>
+          ))}
+          {notice ? <span className="mt-0.5 rounded-[6px] bg-[#FFF7E8] px-2 py-1 text-[11.5px] text-[#6B4600]" data-testid="panel-notice">{notice.text}</span> : null}
+        </div>
+      ) : null}
       {qc ? <span className="text-[11.5px] text-[#6B4600]">{qc} reading{qc > 1 ? "s" : ""} excluded (QC)</span> : null}
       <span className="text-[11.5px] text-muted-2">
         {st.in_feed
@@ -528,6 +602,63 @@ function Panel({ st, metric, now, onClose }: {
         Open station
       </Link>
       <span className="sr-only">{METRIC_LABEL[metric]}</span>
+    </div>
+  );
+} // prettier-ignore
+
+function nearbyValue(r: NearbyStation, metric: Metric): string {
+  if (metric === "change") return r.change_30 ? fmtChange(r.change_30.f_rounded) : "—";
+  if (r.no_recent_reading || !r.latest) return "no recent reading";
+  return `${r.latest.temp.f_rounded}°`;
+}
+
+const SOON = ["Radar", "Fronts", "Clouds", "Buoys"];
+
+/** "Layers": a disclosure with switches; only Nearby stations works today (v3 Phase 12 F). */
+function LayersMenu({ nearby, onNearby }: { nearby: boolean; onNearby: (on: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        btn.current?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [open]);
+  return (
+    <div ref={box} className="relative">
+      <button ref={btn} type="button" aria-expanded={open} aria-controls="map-layers" onClick={() => setOpen((o) => !o)}
+        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[9px] border border-border bg-surface px-3 text-[13px] font-medium text-ink hover:border-brand/50 focus-visible:ring-2 focus-visible:ring-brand/50 focus-visible:outline-none">
+        Layers <span aria-hidden>▾</span>
+      </button>
+      {open ? (
+        <div id="map-layers" role="group" aria-label="Map layers" data-testid="map-layers"
+          className="absolute top-full right-0 z-20 mt-1.5 flex w-[220px] flex-col gap-0.5 rounded-[12px] border border-border bg-surface p-2 shadow-[0_8px_24px_rgba(16,26,28,.16)]">
+          <label className="flex min-h-9 cursor-pointer items-center gap-2.5 rounded-[7px] px-2 text-[13px] hover:bg-[#F1F4F1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/50">
+            <input type="checkbox" role="switch" checked={nearby} onChange={(e) => onNearby(e.target.checked)} className="size-4 accent-[#0A6E69]" />
+            Nearby stations
+          </label>
+          {SOON.map((n) => (
+            <label key={n} className="flex min-h-9 items-center gap-2.5 rounded-[7px] px-2 text-[13px] text-muted-2">
+              <input type="checkbox" role="switch" disabled checked={false} readOnly className="size-4" />
+              {n}
+              <span className="ml-auto text-[11px]">Coming soon</span>
+            </label>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 } // prettier-ignore

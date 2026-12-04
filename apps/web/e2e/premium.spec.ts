@@ -576,3 +576,63 @@ test.describe("venue view (v3 Phase 12 D)", () => {
     await expect(box(page).getByTestId("our-low")).toContainText(/\d+ °F/);
   }); // prettier-ignore
 });
+
+test.describe("live map, nearby stations (v3 Phase 12 F)", () => {
+  const jump = (page: Page, lon: number, lat: number, zoom: number) =>
+    page.getByTestId("map-canvas").evaluate((el, a) => {
+      const m = (el as HTMLElement & { __efMap: { jumpTo(o: object): void } }).__efMap;
+      m.jumpTo({ center: [a.lon, a.lat], zoom: a.zoom });
+    }, { lon, lat, zoom }); // prettier-ignore
+
+  test("30-min change tab, Layers menu, popup and list rows, markers by zoom", async ({ page }, info) => {
+    await userIn(page, info, "trialing");
+    await blockOpenFreeMap(page);
+    const urls = recordRequests(page);
+    await page.goto("/map");
+    await expect(page.getByTestId("map-list").getByRole("button")).toHaveCount(28, { timeout: 15_000 });
+    // 30-min change: legend and list order
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "30-min change" }).click();
+    await expect(page.getByTestId("map-legend")).toHaveAttribute("data-metric", "change");
+    await expect(page.getByTestId("map-legend")).toContainText("°F in 30 min");
+    await expect(page.getByRole("heading", { name: /30-min change, largest first/ })).toBeVisible();
+    await expect(page.getByTestId("row-KDFW")).toHaveAccessibleDescription(/30-min change (no change|(up|down) \d+ °F)/);
+    // Layers: Nearby on, the rest "Coming soon", keyboard and Esc
+    const layers = page.getByRole("button", { name: /Layers/ });
+    await layers.focus();
+    await page.keyboard.press("Enter");
+    const menu = page.getByTestId("map-layers");
+    await expect(menu.getByRole("switch", { name: "Nearby stations" })).toBeChecked();
+    for (const n of ["Radar", "Fronts", "Clouds", "Buoys"]) await expect(menu.getByRole("switch", { name: `${n} Coming soon` })).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(layers).toBeFocused();
+    // zoomed out: no neighbour data asked for
+    expect(urls.filter((u) => u.includes("/map/nearby"))).toEqual([]);
+    // select KDFW: popup rows upwind first + notice; neighbours indented in the list
+    await page.getByTestId("row-KDFW").click();
+    const panel = page.getByTestId("map-panel");
+    await expect(panel.getByTestId("panel-nearby")).toContainText("Nearby · upwind first");
+    await expect(panel.getByTestId("panel-nearby").locator("> span").nth(1)).toContainText("KDTO");
+    await expect(panel.getByTestId("panel-notice")).toContainText(/^KDTO dropped \d+° in \d+ min/);
+    await expect(page.getByTestId("map-list-nearby").getByTestId("nearby-KDTO")).toBeVisible();
+    // zoom ≥ 8: the selected station's neighbours as dots, still no data call
+    await jump(page, -97.04, 32.9, 8.2);
+    await expect(page.getByTestId("map-canvas")).toHaveAttribute("data-nearby", "dots");
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveAttribute("data-kind", "dot");
+    expect(urls.filter((u) => u.includes("/map/nearby"))).toEqual([]);
+    // zoom ≥ 9.5: values for every neighbour in view, loaded by bbox
+    await jump(page, -97.2, 33.2, 9.7);
+    await expect(page.getByTestId("map-canvas")).toHaveAttribute("data-nearby", "values");
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveAttribute("data-kind", "value");
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveText(/^(−|\+)?\d+°$|^—$/);
+    await expect.poll(() => urls.filter((u) => /\/api\/premium\/map\/nearby\?bbox=-?\d/.test(u)).length).toBeGreaterThan(0);
+    // zoom ≥ 11: with the station id
+    await jump(page, -97.2, 33.2, 11.2);
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveText(/^KDTO /);
+    // Nearby off: gone
+    await layers.click();
+    await page.getByTestId("map-layers").getByRole("switch", { name: "Nearby stations" }).uncheck();
+    await expect(page.getByTestId("nearby-marker-KDTO")).toHaveCount(0);
+    await axe(page, "map nearby");
+  }); // prettier-ignore
+});

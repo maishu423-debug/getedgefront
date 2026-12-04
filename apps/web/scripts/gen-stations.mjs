@@ -82,7 +82,9 @@ for (const [sid, rows] of Object.entries(nearby.stations)) {
   nearby.stations[sid] = rows.map((r) => {
     const km = Number(r.distance_km);
     const brg = Number(r.bearing_deg) % 360;
-    if (!r.id || !r.name || !Number.isFinite(km) || !Number.isFinite(brg)) {
+    const lat = Number(r.lat);
+    const lon = Number(r.lon);
+    if (!r.id || !r.name || ![km, brg, lat, lon].every(Number.isFinite)) {
       throw new Error(`gen-stations: incomplete neighbour ${JSON.stringify(r)} for ${sid}`);
     }
     return {
@@ -90,6 +92,8 @@ for (const [sid, rows] of Object.entries(nearby.stations)) {
       name: r.name,
       km,
       bearing: brg,
+      lat,
+      lon,
       compass: COMPASS[Math.floor((brg + 11.25) / 22.5) % 16],
       settlement: settleIds.has(r.id),
       fiveMinute: r.five_minute === "true",
