@@ -124,4 +124,4 @@ def test_status_counts_neighbours_reporting(
     loaded: Engine, session_factory: sessionmaker[Session]
 ) -> None:
     body = client(loaded).get("/api/v1/status").json()
-    assert body["nearby"] == {"reporting_75m": 1, "total": 159}  # KDTO; KDAL is a settlement stn
+    assert body["nearby"] == {"reporting_75m": 1, "total": 158}  # KDTO; KDAL is a settlement stn

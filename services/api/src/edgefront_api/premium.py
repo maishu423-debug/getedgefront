@@ -258,7 +258,7 @@ def hf_map(session: SessionDep, now: NowDep, cfg: CfgDep) -> s.MapResponse:
     feed = _in_feed(session, ids)
     d30 = nearby_api.settlement_change(session, {st.id: st for st in stations}, now)
     venues = services._venues_by_station(session)
-    order = {"kalshi": 0, "polymarket": 1, "robinhood": 2}
+    order = {"kalshi": 0, "polymarket_us": 1, "polymarket": 2, "robinhood": 3}
     out: list[s.MapStationOut] = []
     for st in stations:
         rows = hf.get(st.id, [])

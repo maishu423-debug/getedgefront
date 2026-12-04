@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import sys
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from sqlalchemy import select
@@ -29,6 +30,7 @@ from edgefront_core.registry import (
     load_registry,
     registry_path,
 )
+from edgefront_core.timeutil import as_utc
 
 
 @dataclass
@@ -53,10 +55,17 @@ class SeedResult:
         )
 
 
+def _same(a: object, b: object) -> bool:
+    """Equal values; datetimes compared in UTC (SQLite returns them without a time zone)."""
+    if isinstance(a, datetime) and isinstance(b, datetime):
+        return as_utc(a) == as_utc(b)
+    return a == b
+
+
 def _apply(obj: object, values: dict[str, object]) -> bool:
     changed = False
     for k, v in values.items():
-        if getattr(obj, k) != v:
+        if not _same(getattr(obj, k), v):
             setattr(obj, k, v)
             changed = True
     return changed

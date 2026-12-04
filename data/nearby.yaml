@@ -1,7 +1,7 @@
 # Neighbour registry (v3 Phase 12 A). Edit only after owner review; see docs/nearby-review.md.
-approved: false
-note: Owner review pending (docs/nearby-review.md). Generated from data/nearby_candidates.json; neighbour ingest runs only
-  when approved is true and NEARBY_INGEST_ENABLED=true.
+approved: true
+note: 'Approved by the owner on 2026-12-04 (docs/nearby-review.md) with changes: KPAO dropped and KCCR added (KSFO); KRYW
+  dropped (KAUS keeps 4); KNEN renamed; KFHM kept with elevation unknown. Neighbour ingest runs when NEARBY_INGEST_ENABLED=true.'
 generated_from: '2026-12-04T10:14:00.312143+00:00'
 radius_km: 50.0
 stations:
@@ -555,7 +555,7 @@ stations:
     five_minute: true
   KJAX:
   - id: KNEN
-    name: 'WHITEHOUSE NOF: JACKSON     US         TG'
+    name: Whitehouse Naval Outlying Field
     state: FL
     lat: 30.35
     lon: -81.88
@@ -1233,16 +1233,6 @@ stations:
     bearing_deg: 209
     network: AWOS/other
     five_minute: true
-  - id: KRYW
-    name: Lago Vista TX, Rusty Allen Airport
-    state: TX
-    lat: 30.4967
-    lon: -97.9659
-    elev_m: 375
-    distance_km: 44.4
-    bearing_deg: 322
-    network: AWOS/other
-    five_minute: false
   - id: KT74
     name: Taylor Municipal Airport
     state: TX
@@ -1731,16 +1721,6 @@ stations:
     bearing_deg: 78
     network: ASOS
     five_minute: true
-  - id: KPAO
-    name: Palo Alto Airport
-    state: CA
-    lat: 37.46667
-    lon: -122.11667
-    elev_m: 2
-    distance_km: 27.8
-    bearing_deg: 128
-    network: AWOS/other
-    five_minute: false
   - id: KNUQ
     name: Mountain View, Moffett Field
     state: CA
@@ -1769,6 +1749,16 @@ stations:
     elev_m: 121
     distance_km: 49.2
     bearing_deg: 80
+    network: ASOS
+    five_minute: true
+  - id: KCCR
+    name: Concord, Buchanan Field
+    state: CA
+    lat: 37.99167
+    lon: -122.05194
+    elev_m: 7
+    distance_km: 49.7
+    bearing_deg: 34
     network: ASOS
     five_minute: true
   KSEA:
@@ -1883,3 +1873,4 @@ stations:
     bearing_deg: 117
     network: AWOS/other
     five_minute: false
+approved_at: '2026-12-04'

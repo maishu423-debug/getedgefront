@@ -103,7 +103,9 @@ def stations(
     session: SessionDep,
     now: NowDep,
     cfg: CfgDep,
-    venue: Annotated[Literal["kalshi", "polymarket", "robinhood"] | None, Query()] = None,
+    venue: Annotated[
+        Literal["kalshi", "polymarket", "robinhood", "polymarket_us"] | None, Query()
+    ] = None,
 ) -> s.StationsResponse:
     return services.board(session, now, cfg, venue)
 

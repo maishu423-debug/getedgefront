@@ -360,7 +360,9 @@ def board(
     stations = list(session.scalars(select(Station).where(Station.active).order_by(Station.id)))
     venues = _venues_by_station(session)
     if venue:
-        stations = [st for st in stations if any(v.venue == venue for v in venues.get(st.id, []))]
+        # "polymarket": polymarket.com or Polymarket US; "polymarket_us": only Polymarket US
+        want = {"polymarket", "polymarket_us"} if venue == "polymarket" else {venue}
+        stations = [st for st in stations if any(v.venue in want for v in venues.get(st.id, []))]
     since = now - timedelta(hours=30)  # covers any station's current climate day (+ 6 h groups)
     by_station: dict[str, list[RV]] = defaultdict(list)
     for r in _reports(session, [st.id for st in stations], since):

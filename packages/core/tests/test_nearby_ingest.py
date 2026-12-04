@@ -99,7 +99,7 @@ def test_neighbours_only_when_approved_and_switched_on(
         _set_approved(seeded, True)
         assert len(ingest_station_ids(s, off)) == 28  # approved but switched off
         both = ingest_station_ids(s, on)
-    assert len(both) == 28 + 159
+    assert len(both) == 28 + 158
     assert {"KDTO", "KHHR", "KJRB"} <= set(both)
 
 
@@ -113,9 +113,9 @@ def test_neighbour_rows_never_join_the_board(
     with session_scope(session_factory) as s:
         assert s.scalar(select(func.count()).select_from(Station).where(Station.active)) == 28
         nearby = s.scalar(select(func.count()).select_from(Station).where(Station.role == "nearby"))
-        assert nearby == 159
+        assert nearby == 158
         assert s.scalar(select(func.count()).where(Station.role == "nearby", Station.active)) == 0
-        assert s.scalar(select(func.count()).select_from(NearbyLink)) == 185
+        assert s.scalar(select(func.count()).select_from(NearbyLink)) == 184
         # a settlement station that is also a neighbour keeps its settlement row
         lga = s.get(Station, "KLGA")
         assert lga is not None and lga.role == "settlement" and lga.active  # noqa: PT018

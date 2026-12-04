@@ -765,6 +765,14 @@ Make Premium worth $20/month on its own merits. Traders should see:
 
 Each phase gets its own prompt file (`PROMPT_v3_phase12_*.md` …) when we start it.
 
+### 4b. Future phases noted during Phase 12 (owner, 2026-12-04)
+- **RTMA ingest:** Robinhood's temperature markets settle on NOAA Real-Time Mesoscale Analysis (RTMA)
+  at a grid point per city (docs/venues.md). Ingest RTMA (NODD AWS) for those 22 points so the venue
+  view can show Robinhood's own number; until then it shows the rule and our nearest station, no number.
+- **New Orleans (KMSY):** a Kalshi city (CLIMSY); a possible 29th settlement station, not added yet.
+- **Polymarket US TEMPMETARD:** a METAR-settled Polymarket US product (CFTC filing 2026-11-18); show
+  "highest routine METAR so far" once its cities are known.
+
 ### 5. Bucket list (later, not scheduled)
 - **Alerts:** email + browser push (and maybe Telegram/SMS). Rule types: new high/low so far, crosses °F, CLI/DSM issued, 5-minute above the METAR high, upwind drop/wind shift, data delayed. Open: iPhone push needs "Add to Home Screen"; limits per user (suggested 25 rules / 50 notifications a day). Design exists: canvas `Alerts.dc.html`.
 

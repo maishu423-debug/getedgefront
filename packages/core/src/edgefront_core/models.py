@@ -47,8 +47,9 @@ class Base(DeclarativeBase):
 
 class Venue(enum.StrEnum):
     kalshi = "kalshi"
-    polymarket = "polymarket"
+    polymarket = "polymarket"  # polymarket.com (international), METAR stations
     robinhood = "robinhood"
+    polymarket_us = "polymarket_us"  # v3 Phase 12: Polymarket US (CFTC), NWS CLI stations
 
 
 class MarketKind(enum.StrEnum):

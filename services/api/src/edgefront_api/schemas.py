@@ -27,7 +27,7 @@ class SourceRef(BaseModel):
 
 
 class VenueOut(BaseModel):
-    venue: Literal["kalshi", "polymarket", "robinhood"]
+    venue: Literal["kalshi", "polymarket", "robinhood", "polymarket_us"]
     kind: Literal["high", "low"]
     market: str | None
     settlement_source: str | None
@@ -750,7 +750,7 @@ class MapStationOut(BaseModel):
     tz: str
     lat: float | None
     lon: float | None
-    venues: list[Literal["kalshi", "polymarket", "robinhood"]] = Field(
+    venues: list[Literal["kalshi", "polymarket", "robinhood", "polymarket_us"]] = Field(
         description="Venues that use this station (registry), in a fixed order"
     )
     status: DataStatus
