@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -151,10 +151,17 @@ def _utc(dt: datetime) -> datetime:
 
 
 def store_reports(
-    session: Session, items: list[dict[str, Any]], fetched_at: datetime
+    session: Session,
+    items: list[dict[str, Any]],
+    fetched_at: datetime,
+    station_ids: Collection[str] | None = None,
 ) -> IngestResult:
+    """Store new reports for `station_ids` (default: the active settlement stations; the ingest
+    passes ingest_station_ids(), which adds the approved neighbours). High/low events are kept
+    for the settlement stations only, so `affected_days` lists active stations only."""
     res = IngestResult(fetched=len(items))
-    stations = {s.id: s for s in session.scalars(select(Station).where(Station.active))}
+    keep = Station.active if station_ids is None else Station.id.in_(set(station_ids))
+    stations = {s.id: s for s in session.scalars(select(Station).where(keep))}
 
     rows: list[MetarReport] = []
     for item in items:
@@ -204,7 +211,9 @@ def store_reports(
         session.flush()  # assign id (needed for correction links within one batch)
         res.new += 1
         st = stations[row.station_id]
-        res.affected_days.add((row.station_id, climate_date(row.observed_at, st.tz, _basis(st))))
+        if st.active:
+            day = climate_date(row.observed_at, st.tz, _basis(st))
+            res.affected_days.add((row.station_id, day))
         if res.latest_item_time is None or row.observed_at > res.latest_item_time:
             res.latest_item_time = row.observed_at
     return res
@@ -317,7 +326,7 @@ def run_metar_ingest(
             items += fetch_metars(client, batch, h, sleep=sleep)
         fetched_at = now()
         with session_scope(factory) as s:
-            res = store_reports(s, items, fetched_at)
+            res = store_reports(s, items, fetched_at, station_ids=ids)
             stations = {st.id: st for st in s.scalars(select(Station))}
             for sid, day in sorted(res.affected_days):
                 a, r = sync_high_events(s, stations[sid], day)

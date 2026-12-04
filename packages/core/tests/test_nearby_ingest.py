@@ -120,3 +120,59 @@ def test_neighbour_rows_never_join_the_board(
         lga = s.get(Station, "KLGA")
         assert lga is not None and lga.role == "settlement" and lga.active  # noqa: PT018
         assert s.get(NearbyLink, ("KNYC", "KLGA")) is not None
+
+
+# ---------------------------------------------------------------- the ingest keeps them
+
+
+def _neighbour_items() -> list[dict[str, Any]]:
+    """Real KDFW reports from the 36 h corpus, re-labelled as KDTO (a neighbour)."""
+    import glob
+
+    from core_fixtures import FIXTURES, load_json
+
+    items: list[dict[str, Any]] = []
+    for p in sorted(glob.glob(str(FIXTURES / "aviationweather" / "metar_36h_batch*.json"))):
+        items += load_json("aviationweather/" + Path(p).name)
+    dfw = [x for x in items if x["icaoId"] == "KDFW"][:5]
+    assert dfw
+    return [x | {"icaoId": "KDTO", "rawOb": x["rawOb"].replace("KDFW", "KDTO", 1)} for x in dfw]
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_metar_ingest_stores_neighbour_reports(
+    session_factory: sessionmaker[Session],
+    seeded: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    enabled: bool,
+) -> None:
+    """Regression (2026-12-04, production): neighbours were fetched but dropped as unknown
+    stations, because the store step only accepted active (settlement) stations."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+
+    from edgefront_core import metar_ingest
+    from edgefront_core.models import DailyHighEvent, MetarReport
+
+    monkeypatch.setenv("NEARBY_FILE", str(seeded))
+    settings = Settings(_env_file=None, nearby_ingest_enabled=enabled)
+    monkeypatch.setattr(metar_ingest, "get_settings", lambda: settings)
+    items = _neighbour_items()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        ids = request.url.params["ids"].split(",")
+        return httpx.Response(200, json=[x for x in items if x["icaoId"] in ids])
+
+    now = datetime(2026, 11, 24, 16, 30, tzinfo=UTC)
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        res = metar_ingest.run_metar_ingest(session_factory, c, now=lambda: now, hours=36)
+    with session_scope(session_factory) as s:
+        stored = s.scalar(select(func.count()).where(MetarReport.station_id == "KDTO"))
+        events = s.scalar(select(func.count()).where(DailyHighEvent.station_id == "KDTO"))
+    if enabled:
+        assert (res.new, res.unknown_station, stored) == (len(items), 0, len(items))
+    else:  # switched off: never asked for, nothing stored
+        assert (res.fetched, stored) == (0, 0)
+    assert events == 0  # high/low events are for settlement stations only
+    assert res.events_added == 0
