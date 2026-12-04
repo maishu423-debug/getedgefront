@@ -548,7 +548,14 @@ def status(session: Session, now: datetime, settings: Settings) -> s.StatusRespo
                 and (now - last_ok).total_seconds() <= src.unhealthy_after_seconds,
             )
         )
-    return s.StatusResponse(generated_at=now, sources=out, hfmetar=hf_status(session, now))
+    from edgefront_api.nearby_api import nearby_reporting
+
+    return s.StatusResponse(
+        generated_at=now,
+        sources=out,
+        hfmetar=hf_status(session, now),
+        nearby=nearby_reporting(session, now),
+    )
 
 
 def hf_coverage(session: Session, now: datetime, hours: int) -> s.HfCoverageResponse:

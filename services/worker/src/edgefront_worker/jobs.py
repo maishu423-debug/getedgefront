@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from edgefront_core.alert_email import AlertMailer, mailer_from_env
 from edgefront_core.cli_ingest import run_cli_ingest
+from edgefront_core.db import session_scope
 from edgefront_core.dsm_ingest import (
     DsmFetcher,
     IemDsmFetcher,
@@ -76,6 +77,28 @@ class HfmetarJob:
             self.ingest.run(factory)
         except Exception:
             log.exception("hfmetar job failed", extra={"source": "hfmetar"})
+
+
+def nearby_check_job(factory: sessionmaker[Session]) -> None:
+    """v3 Phase 12 A3 (weekly): neighbours with no METAR for 72 h are logged and noted; the
+    page already shows them as "no recent reading". Nothing is removed automatically."""
+    from edgefront_core.nearby import silent_neighbours
+    from edgefront_core.source_health import record_success
+
+    try:
+        now = utcnow()
+        with session_scope(factory) as s:
+            silent = silent_neighbours(s, now)
+            record_success(
+                s, "nearby_check", now, notes=f"silent 72 h: {', '.join(silent) or 'none'}"
+            )
+        if silent:
+            log.warning(
+                "neighbours without a METAR for 72 h",
+                extra={"source": "nearby_check", "stations": silent},
+            )
+    except Exception:
+        log.exception("nearby check failed", extra={"source": "nearby_check"})
 
 
 class WatchdogJob:

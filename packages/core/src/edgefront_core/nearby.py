@@ -226,3 +226,22 @@ def ingest_station_ids(session: Session, settings: Settings) -> list[str]:
     if settings.nearby_ingest_enabled and load_nearby().approved:
         ids |= set(session.scalars(select(NearbyLink.neighbour_id)))
     return sorted(ids)
+
+
+def silent_neighbours(session: Session, now: datetime, hours: int = 72) -> list[str]:
+    """Weekly re-check (A3): neighbours with no METAR for `hours`. They are flagged ("no recent
+    reading" on the page, a log line, the notes on /status data), never removed silently."""
+    from edgefront_core.models import MetarReport
+
+    ids = set(session.scalars(select(Station.id).where(Station.role == "nearby")))
+    recent = set(
+        session.scalars(
+            select(MetarReport.station_id)
+            .where(
+                MetarReport.station_id.in_(ids),
+                MetarReport.observed_at >= now - timedelta(hours=hours),
+            )
+            .distinct()
+        )
+    )
+    return sorted(ids - recent)

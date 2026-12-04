@@ -20,8 +20,8 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from edgefront_api import nearby_api, services
 from edgefront_api import schemas as s
-from edgefront_api import services
 from edgefront_core.climate import climate_date, climate_day_bounds, effective_reports
 from edgefront_core.hf_store import SOURCE as HF_SOURCE
 from edgefront_core.hf_store import (
@@ -256,6 +256,7 @@ def hf_map(session: SessionDep, now: NowDep, cfg: CfgDep) -> s.MapResponse:
     for rv in services._reports(session, ids, now - timedelta(hours=30)):
         metar[rv.row.station_id].append(rv)
     feed = _in_feed(session, ids)
+    d30 = nearby_api.settlement_change(session, {st.id: st for st in stations}, now)
     venues = services._venues_by_station(session)
     order = {"kalshi": 0, "polymarket": 1, "robinhood": 2}
     out: list[s.MapStationOut] = []
@@ -278,6 +279,30 @@ def hf_map(session: SessionDep, now: NowDep, cfg: CfgDep) -> s.MapResponse:
                 hf_latest=reading_out(latest, st, now) if latest else None,
                 hf_so_far=so_far_out(hf_day_summary(rows, start, end), st),
                 metar=_metar_side(metar.get(st.id, []), st, now),
+                change_30=d30.get(st.id),
             )
         )
     return s.MapResponse(generated_at=now, source=_source(session), stations=out)
+
+
+# ---------------------------------------------------------------- v3 Phase 12: nearby stations
+
+
+@premium_router.get("/stations/{station_id}/nearby", response_model=s.NearbyResponse)
+def station_nearby(session: SessionDep, st: StationDep, now: NowDep) -> s.NearbyResponse:
+    """The settlement station and its reviewed neighbours, upwind first (v3 Phase 12 C)."""
+    return nearby_api.station_nearby(session, st, now)
+
+
+@premium_router.get("/map/nearby", response_model=s.MapNearbyResponse)
+def map_nearby(
+    session: SessionDep,
+    now: NowDep,
+    bbox: Annotated[
+        str, Query(description="W,S,E,N in degrees", pattern=r"^-?[0-9.]+(,-?[0-9.]+){3}$")
+    ],
+) -> s.MapNearbyResponse:
+    w, so, e, n = (float(x) for x in bbox.split(","))
+    if not (-180 <= w < e <= 180 and -90 <= so < n <= 90) or (e - w) * (n - so) > 100:
+        raise HTTPException(422, "bbox must be W,S,E,N and at most 100 square degrees")
+    return nearby_api.map_nearby(session, now, (w, so, e, n))
