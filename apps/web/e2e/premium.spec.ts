@@ -139,7 +139,11 @@ test.describe("station page, Premium", () => {
     await expect(now).toContainText(/°F unrounded · \d+ °C · reading \d+/);
     await expect(now).toContainText(/Observed \d\d:\d\dZ/);
     await expect(now).toContainText(/Hourly METAR at \d\d:\d\dZ: \d+° \(\d+\.\d\d °F\)/);
-    await expect(now).toContainText(/Highest hourly METAR: \d+° \(\d+\.\d\d °F\) at/);
+    // The seed's METARs are at :53, up to the seed time. Early in KDFW's climate day (midnight
+    // standard time, UTC-6; 90 min covers the seed running before the tests) there may be none yet,
+    // and the card says so; at any other time there must be one.
+    const lstMinutes = (new Date().getUTCHours() * 60 + new Date().getUTCMinutes() - 360 + 1440) % 1440; // prettier-ignore
+    await expect(now).toContainText(lstMinutes < 90 ? /Highest hourly METAR: (\d+° \(\d+\.\d\d °F\) at|none yet today)/ : /Highest hourly METAR: \d+° \(\d+\.\d\d °F\) at/); // prettier-ignore
     await expect(now).toContainText("1 reading excluded (QC)");
     await expect(now).toContainText(/Updated \d\d:\d\dZ/);
     const info_ = page.getByRole("button", { name: "About 5-minute data" });
