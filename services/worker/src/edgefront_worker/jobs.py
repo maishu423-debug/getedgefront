@@ -23,6 +23,7 @@ from edgefront_core.http import make_client
 from edgefront_core.metar_ingest import run_metar_ingest
 from edgefront_core.model_text_ingest import PfmIngest, TextModelIngest
 from edgefront_core.native_unit_check import run_native_unit_check
+from edgefront_core.nbm_backfill import already_done, run_nbm_backfill
 from edgefront_core.nbp_ingest import run_nbp_ingest
 from edgefront_core.nws_products import NwsProductLister
 from edgefront_core.retention import run_retention
@@ -137,6 +138,18 @@ class HrrrJob:
             self.ingest.run(factory)
         except Exception:  # logged + recorded in source_health by HrrrIngest
             log.warning("hrrr job ended with an error", extra={"source": "model-hrrr"})
+
+
+def nbm_backfill_job(factory: sessionmaker[Session]) -> None:
+    """v3 Phase 14 (owner Q3), one time: 90 days of NBM daily highs/lows from the AWS archive.
+    Resumable; does nothing once it has completed."""
+    if already_done(factory):
+        return
+    try:
+        with make_client(timeout=180) as client:
+            run_nbm_backfill(factory, client, utcnow())
+    except Exception:  # logged + recorded in source_health by run_nbm_backfill
+        log.warning("nbm backfill job ended with an error", extra={"source": "nbm_backfill"})
 
 
 def climate_job(factory: sessionmaker[Session]) -> None:

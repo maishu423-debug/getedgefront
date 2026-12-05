@@ -59,6 +59,18 @@ def test_coarse_steps_cover_a_day_but_gaps_do_not() -> None:
     assert series_days(gappy, CHI, "LST") == []
 
 
+def test_a_run_that_changes_step_nbh_then_nbs() -> None:
+    """NBM: hourly for 25 h, then 3-hourly. Days in the 3-hourly part count (a bug found by the
+    backfill test: a single median step rejected every 3-hour gap)."""
+    c = datetime(2026, 12, 5, 12, tzinfo=UTC)
+    pts = [(c + timedelta(hours=h), 50.0 + h % 7) for h in range(1, 26)]
+    pts += [(c + timedelta(hours=h), 60.0 + h % 5) for h in range(28, 76, 3)]
+    got = {d.target for d in series_days(pts, CHI, "LST")}
+    assert got == {date(2026, 12, 6), date(2026, 12, 7)}  # Dec 5 starts mid-run; Dec 8 is cut
+    missing_one = [p for p in pts if p[0] != c + timedelta(hours=46)]  # one 3-hourly step lost
+    assert date(2026, 12, 7) not in {d.target for d in series_days(missing_one, CHI, "LST")}
+
+
 def test_nws_periods_high_by_start_date_low_by_end_date() -> None:
     periods = load_json("nws_forecast/KDFW_forecast.json")["properties"]["periods"]
     days = nws_days(periods, CHI)
