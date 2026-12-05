@@ -22,7 +22,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from itertools import pairwise
-from statistics import median
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, select
@@ -60,27 +59,37 @@ class DayValue:
     steps: int
 
 
+def regular_step(gaps: Sequence[timedelta]) -> timedelta:
+    """The longest step the series takes regularly (3+ times): a run may change step (NBM:
+    hourly NBH, then 3-hourly NBS), but a one-off longer gap is a missing step, not a step."""
+    counts: dict[timedelta, int] = {}
+    for g in gaps:
+        counts[g] = counts.get(g, 0) + 1
+    regular = [g for g, n in counts.items() if n >= 3]
+    return max(regular) if regular else min(gaps)
+
+
 def series_days(points: Sequence[tuple[datetime, float]], tz: str, basis: str) -> list[DayValue]:
-    """Daily high/low for each climate day the series covers end to end (no gap > its step)."""
+    """Daily high/low for each climate day the series covers end to end: it starts within one
+    step of the day's start, reaches its last step, and has no gap longer than a regular step."""
     pts = sorted((as_utc(t), v) for t, v in points)
     if len(pts) < 2:
         return []
-    gaps = [(b[0] - a[0]) for a, b in pairwise(pts)]
-    step = timedelta(seconds=median(g.total_seconds() for g in gaps))
+    step = regular_step([b[0] - a[0] for a, b in pairwise(pts)])
+    slack = timedelta(minutes=1)
     out: list[DayValue] = []
     d = climate_date(pts[0][0], tz, basis)  # type: ignore[arg-type]
     last = climate_date(pts[-1][0], tz, basis)  # type: ignore[arg-type]
     while d <= last:
         start, end = climate_day_bounds(d, tz, basis)  # type: ignore[arg-type]
         inside = [(t, v) for t, v in pts if start <= t < end]
-        # the series must start within one step of the day's start and reach its last step
         covered = (
             inside
             and pts[0][0] <= start + step
             and pts[-1][0] >= end - step
-            and inside[0][0] - start < step + timedelta(minutes=1)
-            and end - inside[-1][0] <= step + timedelta(minutes=1)
-            and all((b[0] - a[0]) <= step * 1.5 for a, b in pairwise(inside))
+            and inside[0][0] - start <= step + slack
+            and end - inside[-1][0] <= step + slack
+            and all((b[0] - a[0]) <= step + slack for a, b in pairwise(inside))
         )
         if covered:
             vals = [v for _, v in inside]

@@ -83,3 +83,43 @@ def test_refused_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
         assert e2e_seed.main(["--yes-this-is-a-test-database"]) == 2
     finally:
         settings.get_settings.cache_clear()
+
+
+def test_kdfw_wind_is_from_kdto_whichever_reading_is_newest(
+    db_url: str, session_factory: sessionmaker[Session], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (PR #24 CI): at hh:58 the :53 METAR is KDFW's newest reading. Its wind must
+    match the 5-minute readings (from KDTO), or the Nearby order flips (KGPM "upwind")."""
+    from edgefront_core.models import NearbyLink
+
+    at = NOW.replace(minute=58)
+    with session_scope(session_factory) as s:
+        seed(s, load_registry())
+    monkeypatch.setenv("DATABASE_URL", db_url)
+    settings.get_settings.cache_clear()
+    db.get_engine.cache_clear()
+    try:
+        e2e_seed.seed_e2e(at)
+    finally:
+        settings.get_settings.cache_clear()
+        db.get_engine.cache_clear()
+    with session_scope(session_factory) as s:
+        dto = s.get(NearbyLink, ("KDFW", "KDTO"))
+        assert dto is not None
+        want = round(dto.bearing_deg) % 360
+        metar = s.scalars(
+            select(MetarReport)
+            .where(MetarReport.station_id == "KDFW")
+            .order_by(MetarReport.observed_at.desc())
+        ).first()
+        hf = s.scalars(
+            select(HfObservation)
+            .where(HfObservation.station_id == "KDFW")
+            .order_by(HfObservation.observed_at.desc())
+        ).first()
+        assert metar is not None
+        assert hf is not None
+        assert as_utc(metar.observed_at) > as_utc(hf.observed_at)  # the case that failed CI
+        assert (metar.wind_dir_deg, metar.wind_kt) == (want, 14)
+        assert f"{want:03d}14KT" in metar.raw_text
+        assert (hf.wind_dir_deg, hf.wind_kt) == (want, 14)

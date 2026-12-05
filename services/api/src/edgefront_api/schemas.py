@@ -885,3 +885,111 @@ class ClimateChartsResponse(BaseModel):
     warmest: WarmestOut
     months: list[MonthRowOut]
     calendar: list[CalendarDayOut]
+
+
+# ---------------------------------------------------------------- v3 Phase 14: forecasts
+
+
+class RangeChanceOut(BaseModel):
+    lo: int | None  # None: open below ("≤ hi")
+    hi: int | None  # None: open above ("≥ lo")
+    percent: int
+
+
+class NbmPercentilesOut(BaseModel):
+    mean: int | None
+    sd: int | None
+    p10: int
+    p25: int
+    p50: int
+    p75: int
+    p90: int
+
+
+class NbmRangesDayOut(BaseModel):
+    date: date  # local standard date the period belongs to
+    kind: Literal["high", "low"]  # high = NBM daytime 12-hour max; low = overnight 12-hour min
+    cycle_time: datetime  # the newest NBM run that has this period (today's: often the 00Z)
+    period_end: datetime
+    percentiles: NbmPercentilesOut
+    chances: list[RangeChanceOut]  # sums to 100
+
+
+class NbmRangesResponse(BaseModel):
+    generated_at: datetime
+    station_id: str
+    cycle_time: datetime | None  # the newest NBM run we have
+    days: list[NbmRangesDayOut]  # today and tomorrow, high and low, where NBM has them
+    label: str
+    caveat: str
+    method: str
+
+
+class ScoreOut(BaseModel):
+    days: int
+    cli_days: int  # observed from the CLI final; the rest from RCC-ACIS
+    bias: float | None  # forecast - observed, °F; None below min_days
+    mae: float | None
+
+
+class AccuracyRowOut(BaseModel):
+    source: str
+    label: str
+    lead_days: int
+    kind: Literal["high", "low"]
+    last30: ScoreOut
+    last90: ScoreOut
+
+
+class AccuracyResponse(BaseModel):
+    generated_at: datetime
+    station_id: str
+    min_days: int
+    rows: list[AccuracyRowOut]
+    method: str
+
+
+class RiseSourceOut(BaseModel):
+    source: Literal["nbm", "hrrr"]
+    label: str
+    run_time: datetime | None
+    max_remaining_f: float | None  # highest value still to come today in that run
+    at: datetime | None
+    rise_f: float | None  # max_remaining_f - high so far (negative: below the high so far)
+
+
+class TypicalTimeOut(BaseModel):
+    month: int
+    days: int
+    median_local: str | None  # "HH:MM" local standard time
+    range_local: tuple[str, str] | None
+
+
+class RiseResponse(BaseModel):
+    generated_at: datetime
+    station_id: str
+    climate_date: date
+    high_so_far_f: float | None  # the higher of the METAR and 5-minute highs so far
+    metar_high_f: int | None
+    five_minute_high_f: float | None
+    sources: list[RiseSourceOut]
+    typical_high_time: TypicalTimeOut
+    note: str
+
+
+class EvolutionPointOut(BaseModel):
+    issued_at: datetime
+    value_f: float
+
+
+class EvolutionDayOut(BaseModel):
+    date: date
+    kind: Literal["high", "low"]
+    points: list[EvolutionPointOut]  # oldest first
+
+
+class EvolutionResponse(BaseModel):
+    generated_at: datetime
+    station_id: str
+    source: str
+    days: list[EvolutionDayOut]  # today and tomorrow

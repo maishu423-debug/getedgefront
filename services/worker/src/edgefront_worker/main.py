@@ -16,6 +16,7 @@ from edgefront_core.timeutil import utcnow
 from edgefront_worker.heartbeat import heartbeat
 from edgefront_worker.jobs import (
     HfmetarJob,
+    HrrrJob,
     ProductJobs,
     WatchdogJob,
     alert_mailer,
@@ -23,6 +24,8 @@ from edgefront_worker.jobs import (
     forecast_archive_job,
     metar_job,
     native_unit_job,
+    nbm_backfill_job,
+    nbp_job,
     nearby_check_job,
     retention_job,
     venue_check_job,
@@ -98,6 +101,35 @@ def build_scheduler() -> BlockingScheduler:
         id="metar",
         next_run_time=utcnow(),  # first run backfills 36 h
         misfire_grace_time=120,
+    )
+    scheduler.add_job(
+        HrrrJob(),  # HRRR 2 m temperature: hourly runs, out ~50 min after the hour
+        "interval",
+        minutes=15,
+        jitter=30,
+        args=[factory],
+        id="hrrr",
+        next_run_time=utcnow() + timedelta(minutes=4),
+        misfire_grace_time=300,
+    )
+    scheduler.add_job(
+        nbm_backfill_job,  # one time (resumes after a restart; no-op once complete)
+        "interval",
+        hours=6,
+        args=[factory],
+        id="nbm_backfill",
+        next_run_time=utcnow() + timedelta(minutes=15),
+        misfire_grace_time=3600,
+    )
+    scheduler.add_job(
+        nbp_job,  # NBM NBP: 00/06/12/18Z cycles
+        "interval",
+        minutes=30,
+        jitter=60,
+        args=[factory],
+        id="nbm_nbp",
+        next_run_time=utcnow() + timedelta(minutes=3),
+        misfire_grace_time=600,
     )
     scheduler.add_job(
         climate_job,  # RCC-ACIS: yesterday's final values are in by late morning UTC

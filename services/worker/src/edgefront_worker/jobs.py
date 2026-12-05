@@ -23,11 +23,14 @@ from edgefront_core.http import make_client
 from edgefront_core.metar_ingest import run_metar_ingest
 from edgefront_core.model_text_ingest import PfmIngest, TextModelIngest
 from edgefront_core.native_unit_check import run_native_unit_check
+from edgefront_core.nbm_backfill import already_done, run_nbm_backfill
+from edgefront_core.nbp_ingest import run_nbp_ingest
 from edgefront_core.nws_products import NwsProductLister
 from edgefront_core.retention import run_retention
 from edgefront_core.settings import get_settings
 from edgefront_core.timeutil import utcnow
 from edgefront_core.venue_check import run_venue_check
+from edgefront_worker.grib.hrrr import HrrrIngest
 from edgefront_worker.grib.ingest import GribModelIngest
 from edgefront_worker.hfmetar import HfmetarIngest
 from edgefront_worker.watchdog import check_sources
@@ -112,6 +115,41 @@ def forecast_archive_job(factory: sessionmaker[Session]) -> None:
         log.warning(
             "forecast archive job ended with an error", extra={"source": "forecast_archive"}
         )
+
+
+def nbp_job(factory: sessionmaker[Session]) -> None:
+    """v3 Phase 14: NBM NBP percentiles (new cycle every 6 h; polled every 30 min)."""
+    try:
+        with make_client(timeout=120) as client:
+            run_nbp_ingest(factory, client, utcnow())
+    except Exception:  # logged + recorded in source_health by run_nbp_ingest
+        log.warning("nbp job ended with an error", extra={"source": "nbm_nbp"})
+
+
+class HrrrJob:
+    """v3 Phase 14: HRRR 2 m temperature, hourly runs (one long-lived client)."""
+
+    def __init__(self) -> None:
+        self.client: httpx.Client = make_client(timeout=60)
+        self.ingest = HrrrIngest(self.client)
+
+    def __call__(self, factory: sessionmaker[Session]) -> None:
+        try:
+            self.ingest.run(factory)
+        except Exception:  # logged + recorded in source_health by HrrrIngest
+            log.warning("hrrr job ended with an error", extra={"source": "model-hrrr"})
+
+
+def nbm_backfill_job(factory: sessionmaker[Session]) -> None:
+    """v3 Phase 14 (owner Q3), one time: 90 days of NBM daily highs/lows from the AWS archive.
+    Resumable; does nothing once it has completed."""
+    if already_done(factory):
+        return
+    try:
+        with make_client(timeout=180) as client:
+            run_nbm_backfill(factory, client, utcnow())
+    except Exception:  # logged + recorded in source_health by run_nbm_backfill
+        log.warning("nbm backfill job ended with an error", extra={"source": "nbm_backfill"})
 
 
 def climate_job(factory: sessionmaker[Session]) -> None:

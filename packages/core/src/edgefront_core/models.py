@@ -544,3 +544,28 @@ class ForecastDaily(Base):
     steps: Mapped[int] = mapped_column(Integer)  # time steps used (1 for NWS)
     lead_days: Mapped[int] = mapped_column(Integer)  # target day minus the issue day (LST)
     created_at: Mapped[datetime] = _ts(nullable=False)
+
+
+class NbmPercentile(Base):
+    """v3 Phase 14: NBM NBP probabilistic max/min per station, cycle and 12-hour period (kept
+    120 days). `kind` "max" is NBM's 12-hour *daytime* max (period ending 00 UTC), not the
+    midnight-to-midnight climate-day high; "min" the overnight min (period ending 12 UTC)."""
+
+    __tablename__ = "nbm_percentiles"
+    __table_args__ = (CheckConstraint("kind IN ('max', 'min')", name="ck_nbm_percentiles_kind"),)
+
+    station_id: Mapped[str] = mapped_column(
+        String(8), ForeignKey("stations.id", ondelete="CASCADE"), primary_key=True
+    )
+    cycle_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    valid_end: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(3))
+    fhr: Mapped[int] = mapped_column(Integer)
+    mean_f: Mapped[int | None] = mapped_column(Integer)
+    sd_f: Mapped[int | None] = mapped_column(Integer)
+    p10_f: Mapped[int | None] = mapped_column(Integer)
+    p25_f: Mapped[int | None] = mapped_column(Integer)
+    p50_f: Mapped[int | None] = mapped_column(Integer)
+    p75_f: Mapped[int | None] = mapped_column(Integer)
+    p90_f: Mapped[int | None] = mapped_column(Integer)
+    fetched_at: Mapped[datetime] = _ts(nullable=False)
