@@ -796,6 +796,9 @@ class ClimateTodayResponse(BaseModel):
     since: date | None  # first day of history
     normal_high_f: int | None
     normal_low_f: int | None
+    # owner 2026-12-05 (Q2): today's NWS CLI normal when it has one, else RCC-ACIS 1991-2020
+    normal_high_source: Literal["cli", "acis"] | None
+    normal_low_source: Literal["cli", "acis"] | None
     record_high: ClimateRecordOut | None
     record_low: ClimateRecordOut | None
     releases: list[ReleaseRowOut]

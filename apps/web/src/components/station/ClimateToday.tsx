@@ -35,6 +35,18 @@ function lstClock(iso: string, stdOffsetMin: number): string {
   return hhmmTo12h(`${hh}:${mm}`);
 }
 
+const NORMAL_SOURCE = { cli: "NWS climate report", acis: "RCC-ACIS 1991–2020" } as const;
+
+/** A normal with its source next to it (owner 2026-12-05: the CLI's normal when it has one). */
+function Normal({ value, source }: { value: number | null; source: "cli" | "acis" | null }) {
+  if (value === null || source === null) return <>—</>;
+  return (
+    <>
+      {value}° <span className="font-sans text-[12.5px] font-normal text-muted">({NORMAL_SOURCE[source]})</span>
+    </>
+  );
+} // prettier-ignore
+
 function signed(n: number): string {
   return n > 0 ? `+${n}°` : n < 0 ? `−${Math.abs(n)}°` : "0°";
 }
@@ -107,8 +119,11 @@ function ClimateCard({
       ) : (
         <>
           <div>
-            <Row label="Normal high / low" testId="climate-normal">
-              {data.normal_high_f !== null ? `${data.normal_high_f}° / ${data.normal_low_f ?? "—"}°` : "—"}
+            <Row label="Normal high" testId="climate-normal-high">
+              <Normal value={data.normal_high_f} source={data.normal_high_source} />
+            </Row>
+            <Row label="Normal low" testId="climate-normal-low">
+              <Normal value={data.normal_low_f} source={data.normal_low_source} />
             </Row>
             <Row label="Record high" testId="climate-record-high">
               {data.record_high ? <>{data.record_high.value_f}° <span className="font-sans text-[13px] font-normal text-muted">({years(data.record_high)})</span></> : "—"}
@@ -123,8 +138,8 @@ function ClimateCard({
             ) : null}
           </div>
           <p className="text-[12px] text-muted-2" data-testid="climate-source">
-            Records and normals: NOAA RCC-ACIS
-            {data.normal_high_f !== null ? ", 1991–2020 normals" : " (no normals published for this station)"}
+            Records: NOAA RCC-ACIS
+            {data.normal_high_f !== null ? "; normals as labelled" : " (no normals published for this station)"}
             {since
               ? data.threaded
                 ? ` · records since ${since} (NWS threaded record).`

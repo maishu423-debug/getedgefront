@@ -452,6 +452,8 @@ export interface ClimateTodayResponse {
   since: string | null;
   normal_high_f: number | null;
   normal_low_f: number | null;
+  normal_high_source: "cli" | "acis" | null;
+  normal_low_source: "cli" | "acis" | null;
   record_high: ClimateRecord | null;
   record_low: ClimateRecord | null;
   releases: ReleaseRow[];

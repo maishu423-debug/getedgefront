@@ -648,10 +648,11 @@ test.describe("climate strip and release schedule (v3 Phase 13, free)", () => {
     const clim = page.getByTestId("climate-today");
     await clim.scrollIntoViewIfNeeded();
     await expect(clim.getByRole("heading", { name: /^Today vs climate · [A-Z][a-z]{2} \d{1,2}$/ })).toBeVisible();
-    await expect(clim.getByTestId("climate-normal")).toContainText("60° / 41°");
+    await expect(clim.getByTestId("climate-normal-high")).toHaveText(/Normal high\s*60° \(RCC-ACIS 1991–2020\)/);
+    await expect(clim.getByTestId("climate-normal-low")).toHaveText(/Normal low\s*41° \(RCC-ACIS 1991–2020\)/);
     await expect(clim.getByTestId("climate-record-high")).toContainText("84° (1998, 2017)");
     await expect(clim.getByTestId("climate-record-low")).toContainText("22° (2006)");
-    await expect(clim.getByTestId("climate-source")).toContainText(/NOAA RCC-ACIS, 1991–2020 normals · records since \d{4} \(NWS threaded record\)/);
+    await expect(clim.getByTestId("climate-source")).toContainText(/Records: NOAA RCC-ACIS; normals as labelled · records since \d{4} \(NWS threaded record\)/);
     await expect(clim.getByTestId("climate-source")).toContainText("Today does not count toward a record here.");
     const sched = page.getByTestId("release-schedule");
     await expect(sched.getByTestId("release-cli_intraday")).toContainText("CLI · intraday");

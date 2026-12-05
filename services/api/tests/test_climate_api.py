@@ -104,3 +104,31 @@ def test_station_without_climate_data(loaded: Engine) -> None:
         [],
     )
     assert c.get("/api/v1/stations/KZZZ/climate-today").status_code == 404
+
+
+def test_cli_normal_preferred_when_the_cli_has_one(
+    loaded: Engine, session_factory: sessionmaker[Session]
+) -> None:
+    """Owner 2026-12-05 (Q2): today's CLI normal wins, each value with its source."""
+    c = TestClient(create_app(loaded, now=lambda: NOW, settings=CFG))
+    b = c.get("/api/v1/stations/KDFW/climate-today").json()
+    assert (b["normal_high_f"], b["normal_high_source"]) == (60, "acis")  # no CLI for today yet
+    with session_scope(session_factory) as s:
+        s.add(
+            CliProduct(
+                product_id="today",
+                station_id="KDFW",
+                issued_at=NOW,
+                climate_date=date(2026, 12, 4),
+                report_kind="preliminary",
+                normal_high_f=61,
+                normal_low_f=None,
+                raw_text="x",
+                raw_hash="t",
+                source="s",
+                fetched_at=NOW,
+            )
+        )
+    b = c.get("/api/v1/stations/KDFW/climate-today").json()
+    assert (b["normal_high_f"], b["normal_high_source"]) == (61, "cli")
+    assert (b["normal_low_f"], b["normal_low_source"]) == (41, "acis")  # the CLI printed none
