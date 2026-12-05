@@ -19,6 +19,9 @@ of the reading. Cases the UI tests need:
   (14 kt), KDTO is 9 °F lower than 30 min earlier with the wind turned north (the upwind
   notice), the other KDFW neighbours report steadily, KADS reports nothing ("no recent reading").
   Other settlement stations' neighbours have no readings.
+- v3 Phase 13 climate: KDFW has 30 years of history for today's calendar date (record high 84 °F
+  tied in 1998 and 2017, record low 22 °F in 2006), normals 60/41, and a CLI intraday issued at
+  about 4:30 PM CST on each of the last 10 days (the release schedule). Other stations have none.
 """
 
 from __future__ import annotations
@@ -39,7 +42,15 @@ from edgefront_core.hf_store import SOURCE as HF_SOURCE
 from edgefront_core.hf_store import HfReading, upsert_readings
 from edgefront_core.metar_ingest import SOURCE as METAR_SOURCE
 from edgefront_core.metar_ingest import store_reports, sync_high_events
-from edgefront_core.models import HfFile, HfObservation, MetarReport, Station
+from edgefront_core.models import (
+    ClimateDaily,
+    ClimateNormal,
+    CliProduct,
+    HfFile,
+    HfObservation,
+    MetarReport,
+    Station,
+)
 from edgefront_core.settings import get_settings
 from edgefront_core.source_health import record_success
 from edgefront_core.units import f_to_c, f_to_c10
@@ -218,7 +229,58 @@ def seed_e2e(now: datetime) -> dict[str, int]:
         record_success(s, METAR_SOURCE, now, last_item_time=now - timedelta(minutes=3))
         record_success(s, HF_SOURCE, now, last_item_time=end)
     out["nearby"] = seed_nearby_e2e(factory, end, now)
+    out["climate"] = seed_climate_e2e(factory, now)
     return out
+
+
+CLIMATE_STATION = "KDFW"
+
+
+def seed_climate_e2e(factory: sessionmaker[Session], now: datetime) -> int:
+    """v3 Phase 13: made-up climate history, normals and CLI issue times for KDFW (see above)."""
+    from edgefront_core.climate import climate_date
+
+    today = climate_date(now, "America/Chicago", "LST")
+    sid = CLIMATE_STATION
+    with session_scope(factory) as s:
+        s.execute(delete(ClimateDaily).where(ClimateDaily.source_sid == MARK))
+        s.execute(delete(ClimateNormal).where(ClimateNormal.source_sid == MARK))
+        s.execute(delete(CliProduct).where(CliProduct.source == MARK))
+        n = 0
+        for k in range(1, 31):
+            y = today.year - k
+            if today.month == 2 and today.day == 29 and y % 4:
+                continue
+            d = today.replace(year=y)
+            hi = 84 if y in (1998, 2017) else 60 + (k * 7) % 15
+            lo = 22 if y == 2006 else 35 + (k * 5) % 12
+            s.add(
+                ClimateDaily(
+                    station_id=sid, date=d, max_f=hi, min_f=lo, source_sid=MARK, updated_at=now
+                )
+            )
+            n += 1
+        s.add(
+            ClimateNormal(
+                station_id=sid,
+                month=today.month,
+                day=today.day,
+                max_f=60,
+                min_f=41,
+                source_sid=MARK,
+                updated_at=now,
+            )
+        )
+        for k in range(1, 11):  # 16:28..16:33 CST = 22:28..22:33Z
+            at = datetime(
+                today.year, today.month, today.day, 22, 28 + k % 6, tzinfo=UTC
+            ) - timedelta(days=k)
+            s.add(CliProduct(
+                product_id=f"e2e-cli-{sid}-{k}", station_id=sid, issued_at=at,
+                report_kind="preliminary",
+                raw_text="e2e", raw_hash=f"e2e{k}", source=MARK, fetched_at=at,
+            ))  # fmt: skip
+    return n
 
 
 NOTICE_STATION, SILENT_NEIGHBOUR = "KDTO", "KADS"

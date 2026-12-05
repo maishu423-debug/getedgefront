@@ -35,6 +35,12 @@ const SOURCES: Source[] = [
     url: "https://www.weather.gov/documentation/services-web-api",
   },
   {
+    name: "NOAA RCC-ACIS",
+    use: "Climate history, records and normals.",
+    credit: "NOAA Regional Climate Centers (RCC-ACIS); NCEI 1991–2020 normals.",
+    url: "https://www.rcc-acis.org/",
+  },
+  {
     name: "Iowa Environmental Mesonet",
     use: "ASOS Daily Summaries (DSM) that api.weather.gov doesn't carry.",
     credit: "DSM via Iowa Environmental Mesonet, Iowa State University.",
@@ -115,7 +121,7 @@ export default function SourcesPage() {
     <PageShell active="sources" iem ecmwf>
       <main
         id="main"
-        className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-10 pb-16 sm:px-8"
+        className="mx-auto flex w-full max-w-[1040px] flex-col gap-6 px-4 pt-8 pb-12 sm:px-8"
       >
         <div className="flex flex-col gap-2">
           <h1 className="font-display text-[36px] font-bold tracking-[-0.02em]">Sources</h1>
@@ -132,12 +138,12 @@ export default function SourcesPage() {
           <h2 id="h-src" className="sr-only">
             Data sources
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {SOURCES.map((s) => (
               <li
                 key={s.name}
                 data-testid="source-card"
-                className="flex flex-col gap-1.5 rounded-[12px] border border-border bg-surface p-4"
+                className="flex flex-col gap-1.5 rounded-[12px] border border-border bg-surface p-3.5"
               >
                 <h3 className="font-display text-[15px] font-semibold">{s.name}</h3>
                 <p className="text-[13.5px] text-ink">{s.use}</p>

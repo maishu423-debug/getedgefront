@@ -26,6 +26,8 @@ EXPECTED_TABLES = {
     "hf_observations",  # v2 Phase 9
     "hf_files",
     "nearby_links",  # v3 Phase 12
+    "climate_daily",  # v3 Phase 13
+    "climate_normals",  # v3 Phase 13
 }
 
 

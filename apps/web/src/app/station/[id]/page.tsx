@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageShell } from "@/components/Chrome";
+import { ClimateToday } from "@/components/station/ClimateToday";
 import { DailySummaries } from "@/components/station/DailySummaries";
 import { ForecastCard } from "@/components/station/ForecastCard";
 import { HfReadings } from "@/components/station/HfReadings";
@@ -15,6 +16,7 @@ import { VenueView } from "@/components/station/VenueView";
 import { StationSearch } from "@/components/StationSearch";
 import { NoData, Skeleton, UpstreamDown } from "@/components/states";
 import {
+  getClimateToday,
   getCurrent,
   getDaily,
   getForecast,
@@ -29,7 +31,7 @@ import { apiInternalUrl } from "@/lib/api";
 import { pageMeta } from "@/lib/site";
 import { formatLocalWithZone } from "@/lib/time";
 import { VENUE_LABEL, VENUE_ORDER } from "@/lib/venues";
-import type { StationMeta } from "@/lib/types";
+import type { HighSoFar, StationMeta } from "@/lib/types";
 
 const ID = /^K[A-Z0-9]{3}$/;
 const REGISTRY = registry.stations;
@@ -195,6 +197,14 @@ async function StationContent({ params }: { params: PageProps<"/station/[id]">["
       </div>
 
       <VenueView stationId={sid} city={st.city} tz={st.tz} initial={cur.ok ? cur.data : null} />
+      <Suspense fallback={<Skeleton className="h-[230px]" label="Loading climate" />}>
+        <ClimateSection
+          sid={sid}
+          tz={st.tz}
+          off={st.std_utc_offset_minutes}
+          high={cur.ok ? cur.data.high_so_far : null}
+        />
+      </Suspense>
       <NearbyStations stationId={sid} />
       <Suspense fallback={<Skeleton className="h-[260px]" label="Loading daily summaries" />}>
         <DailySection sid={sid} />
@@ -212,6 +222,11 @@ async function StationContent({ params }: { params: PageProps<"/station/[id]">["
     </main>
   );
 }
+
+async function ClimateSection(props: { sid: string; tz: string; off: number; high: HighSoFar | null }) {
+  const c = await getClimateToday(props.sid);
+  return <ClimateToday data={c.ok ? c.data : null} tz={props.tz} stdOffsetMin={props.off} highSoFar={props.high} failed={!c.ok && !c.notFound} />;
+} // prettier-ignore
 
 async function DailySection({ sid }: { sid: string }) {
   const daily = await getDaily(sid);

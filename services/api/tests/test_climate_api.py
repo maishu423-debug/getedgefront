@@ -1,0 +1,106 @@
+"""v3 Phase 13: /stations/{id}/climate-today (free): normals, records, release schedule."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine
+from sqlalchemy.orm import Session, sessionmaker
+
+from edgefront_api.main import create_app
+from edgefront_core.db import session_scope
+from edgefront_core.models import ClimateDaily, ClimateNormal, CliProduct
+from edgefront_core.registry import load_registry
+from edgefront_core.seed import seed
+from edgefront_core.settings import Settings
+
+NOW = datetime(2026, 12, 4, 22, 0, tzinfo=UTC)  # 4 PM CST, Dec 4
+CFG = Settings(_env_file=None, app_env="test")
+
+
+@pytest.fixture
+def loaded(engine: Engine, session_factory: sessionmaker[Session]) -> Engine:
+    with session_scope(session_factory) as s:
+        seed(s, load_registry())
+        for y, hi, lo in [(1998, 74, 40), (1882, 50, 10), (2017, 74, 30), (2025, 52, 33)]:
+            s.add(
+                ClimateDaily(
+                    station_id="KDFW",
+                    date=date(y, 12, 4),
+                    max_f=hi,
+                    min_f=lo,
+                    source_sid="DFWthr",
+                    updated_at=NOW,
+                )
+            )
+        s.add(
+            ClimateDaily(
+                station_id="KDFW",
+                date=date(2026, 12, 4),
+                max_f=99,
+                min_f=-9,
+                source_sid="DFWthr",
+                updated_at=NOW,
+            )
+        )
+        s.add(
+            ClimateNormal(
+                station_id="KDFW",
+                month=12,
+                day=4,
+                max_f=60,
+                min_f=41,
+                source_sid="DFWthr",
+                updated_at=NOW,
+            )
+        )
+        for i in range(8):  # CLI intraday at ~4:30 PM CST (22:30Z) for 8 days
+            at = (
+                datetime(2026, 12, 3 - i, 22, 28 + i % 4, tzinfo=UTC)
+                if i < 3
+                else datetime(2026, 11, 30 - (i - 3), 22, 30, tzinfo=UTC)
+            )
+            s.add(
+                CliProduct(
+                    product_id=f"c{i}",
+                    station_id="KDFW",
+                    issued_at=at,
+                    report_kind="preliminary",
+                    raw_text="x",
+                    raw_hash=f"h{i}",
+                    source="s",
+                    fetched_at=at,
+                )
+            )
+    return engine
+
+
+def test_climate_today(loaded: Engine) -> None:
+    c = TestClient(create_app(loaded, now=lambda: NOW, settings=CFG))
+    r = c.get("/api/v1/stations/KDFW/climate-today")
+    assert r.status_code == 200
+    b = r.json()
+    assert b["climate_date"] == "2026-12-04"
+    assert (b["source_sid"], b["threaded"], b["since"]) == ("DFWthr", True, "1882-12-04")
+    assert (b["normal_high_f"], b["normal_low_f"]) == (60, 41)
+    assert b["record_high"] == {"value_f": 74, "years": [1998, 2017]}  # tie: both years
+    assert b["record_low"] == {"value_f": 10, "years": [1882]}  # today's -9 does not count
+    (cli,) = b["releases"]
+    assert (cli["series"], cli["label"], cli["samples"]) == ("cli_intraday", "CLI · intraday", 8)
+    assert cli["usual_local"] == "16:30"
+    assert cli["next_expected_at"].startswith("2026-12-04T22:30")
+
+
+def test_station_without_climate_data(loaded: Engine) -> None:
+    c = TestClient(create_app(loaded, now=lambda: NOW + timedelta(days=1), settings=CFG))
+    b = c.get("/api/v1/stations/KBKF/climate-today").json()
+    assert (b["source_sid"], b["threaded"]) == ("KBKF", False)
+    assert (b["record_high"], b["normal_high_f"], b["since"], b["releases"]) == (
+        None,
+        None,
+        None,
+        [],
+    )
+    assert c.get("/api/v1/stations/KZZZ/climate-today").status_code == 404

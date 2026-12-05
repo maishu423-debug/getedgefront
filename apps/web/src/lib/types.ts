@@ -428,3 +428,31 @@ export interface ModelsResponse {
   observed: { source: SourceRef; points: ModelPoint[]; kind?: "metar" | "5min" };
   models: ModelSeries[];
 }
+
+/** v3 Phase 13: /stations/{id}/climate-today (free). */
+export interface ClimateRecord {
+  value_f: number;
+  years: number[];
+}
+export interface ReleaseRow {
+  series: "dsm" | "cli_intraday" | "cli_final";
+  label: string;
+  samples: number;
+  usual_local: string | null;
+  range_local: [string, string] | null;
+  issued_today_at: string | null;
+  next_expected_at: string | null;
+}
+export interface ClimateTodayResponse {
+  generated_at: string;
+  station_id: string;
+  climate_date: string;
+  source_sid: string | null;
+  threaded: boolean;
+  since: string | null;
+  normal_high_f: number | null;
+  normal_low_f: number | null;
+  record_high: ClimateRecord | null;
+  record_low: ClimateRecord | null;
+  releases: ReleaseRow[];
+}

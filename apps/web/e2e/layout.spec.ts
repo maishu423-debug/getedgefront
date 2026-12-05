@@ -100,7 +100,7 @@ test.describe("/sources and /status (v2-polish)", () => {
   test("/sources: compact cards with the required credits, live status linked, about one screen", async ({ page }) => {
     await page.goto("/sources");
     await expect(page.getByRole("heading", { level: 1, name: "Sources" })).toBeVisible();
-    await expect(page.getByTestId("source-card")).toHaveCount(8);
+    await expect(page.getByTestId("source-card")).toHaveCount(9);
     for (const credit of [
       "Contains ECMWF open data © ECMWF, licensed under Creative Commons Attribution 4.0 (CC BY 4.0)",
       "Map data © OpenStreetMap contributors (ODbL)",

@@ -5,6 +5,7 @@ import { connection } from "next/server";
 
 import type {
   ApiHealth,
+  ClimateTodayResponse,
   CurrentResponse,
   DailySummariesResponse,
   FeedResponse,
@@ -79,6 +80,8 @@ export const getFeed = (limit = 10) => load<FeedResponse>(`/feed/new-highs?limit
 export const getStation = (id: string) => load<StationResponse>(`/stations/${id}`);
 export const getCurrent = (id: string) => load<CurrentResponse>(`/stations/${id}/current`);
 export const getForecast = (id: string) => load<ForecastResponse>(`/stations/${id}/forecast`);
+export const getClimateToday = (id: string) =>
+  load<ClimateTodayResponse>(`/stations/${id}/climate-today`);
 export const getDaily = (id: string) =>
   load<DailySummariesResponse>(`/stations/${id}/daily-summaries`);
 export const getObserved = (id: string) =>
