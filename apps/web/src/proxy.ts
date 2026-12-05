@@ -74,22 +74,38 @@ export function proxy(request: NextRequest) {
     return withHeaders(NextResponse.next(), request);
   }
 
-  const m = /^\/station\/([^/]+)\/?$/.exec(pathname);
-  if (m) {
-    const raw = decodeURIComponent(m[1]!);
-    const upper = raw.toUpperCase();
-    if (!KNOWN.has(upper)) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/_station-not-found"; // no route matches → not-found.tsx, status 404
-      return withHeaders(NextResponse.rewrite(url), request);
-    }
-    if (raw !== upper) {
-      const url = request.nextUrl.clone();
-      url.pathname = `/station/${upper}`;
-      return withHeaders(NextResponse.redirect(url, 308), request);
-    }
+  const route = stationRoute(pathname, KNOWN);
+  if (route.kind === "not-found") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/_station-not-found"; // no route matches → not-found.tsx, status 404
+    return withHeaders(NextResponse.rewrite(url), request);
+  }
+  if (route.kind === "redirect") {
+    const url = request.nextUrl.clone();
+    url.pathname = route.to;
+    return withHeaders(NextResponse.redirect(url, 308), request);
   }
   return withHeaders(NextResponse.next(), request);
+}
+
+/** Station pages (/station/ID and its Climate page /station/ID/climate, v3 Phase 13): an unknown
+ * id is a 404 before anything renders; a lower-case known id is redirected to upper case. */
+export function stationRoute(
+  pathname: string,
+  known: Set<string>,
+): { kind: "pass" } | { kind: "not-found" } | { kind: "redirect"; to: string } {
+  const m = /^\/station\/([^/]+)(\/climate)?\/?$/.exec(pathname);
+  if (!m) return { kind: "pass" };
+  let raw: string;
+  try {
+    raw = decodeURIComponent(m[1]!);
+  } catch {
+    return { kind: "not-found" };
+  }
+  const upper = raw.toUpperCase();
+  if (!known.has(upper)) return { kind: "not-found" };
+  if (raw !== upper) return { kind: "redirect", to: `/station/${upper}${m[2] ?? ""}` };
+  return { kind: "pass" };
 }
 
 export const config = {

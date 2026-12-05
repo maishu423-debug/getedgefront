@@ -30,6 +30,9 @@ const PREMIUM_ROUTES = [
   // v3 Phase 12
   "/api/premium/stations/KDFW/nearby",
   "/api/premium/map/nearby?bbox=-97.6,32.6,-96.6,33.4",
+  // v3 Phase 13
+  "/api/premium/stations/KDFW/climate",
+  "/api/premium/stations/KDFW/climate?range=12m",
 ];
 
 /** Strings that only appear in 5-minute data (never in the free METAR rendering). */
@@ -648,10 +651,11 @@ test.describe("climate strip and release schedule (v3 Phase 13, free)", () => {
     const clim = page.getByTestId("climate-today");
     await clim.scrollIntoViewIfNeeded();
     await expect(clim.getByRole("heading", { name: /^Today vs climate · [A-Z][a-z]{2} \d{1,2}$/ })).toBeVisible();
-    await expect(clim.getByTestId("climate-normal")).toContainText("60° / 41°");
+    await expect(clim.getByTestId("climate-normal-high")).toHaveText(/Normal high\s*60° \(RCC-ACIS 1991–2020\)/);
+    await expect(clim.getByTestId("climate-normal-low")).toHaveText(/Normal low\s*41° \(RCC-ACIS 1991–2020\)/);
     await expect(clim.getByTestId("climate-record-high")).toContainText("84° (1998, 2017)");
     await expect(clim.getByTestId("climate-record-low")).toContainText("22° (2006)");
-    await expect(clim.getByTestId("climate-source")).toContainText(/NOAA RCC-ACIS, 1991–2020 normals · records since \d{4} \(NWS threaded record\)/);
+    await expect(clim.getByTestId("climate-source")).toContainText(/Records: NOAA RCC-ACIS; normals as labelled · records since \d{4} \(NWS threaded record\)/);
     await expect(clim.getByTestId("climate-source")).toContainText("Today does not count toward a record here.");
     const sched = page.getByTestId("release-schedule");
     await expect(sched.getByTestId("release-cli_intraday")).toContainText("CLI · intraday");
@@ -668,4 +672,52 @@ test.describe("climate strip and release schedule (v3 Phase 13, free)", () => {
     await expect(clim.getByTestId("climate-none")).toBeVisible();
     await expect(page.getByTestId("release-schedule")).toContainText("No DSM or CLI reports received for this station yet.");
   }); // prettier-ignore
+});
+
+test.describe("Climate page (v3 Phase 13)", () => {
+  for (const state of ["signed-out", "free"] as const) {
+    test(`${state}: the free card, the locked teaser, no Premium requests`, async ({ page }, info) => {
+      if (state === "free") await userIn(page, info, "free");
+      const urls = recordRequests(page);
+      await page.goto("/station/KDFW/climate");
+      await expect(page.getByRole("heading", { level: 1, name: "Climate" })).toBeVisible();
+      await expect(page.getByTestId("climate-free-normal")).toContainText("60°");
+      await expect(page.getByTestId("climate-free-record-high")).toContainText("84° (1998, 2017)");
+      await expect(page.getByTestId("climate-free-ytd")).toContainText(/(warmer|colder) than normal|at the normal high/);
+      await expect(page.getByTestId("climate-locked")).toContainText("Climate charts are Premium");
+      await expect(page.getByTestId("climate-glance")).toHaveCount(0);
+      expect(urls.filter((u) => u.includes("/api/premium/"))).toEqual([]);
+      await axe(page, `climate ${state}`);
+    }); // prettier-ignore
+  }
+
+  test("Premium: every chart with its summary or table; the range switch; the station link", async ({ page }, info) => {
+    await userIn(page, info, "trialing");
+    const urls = recordRequests(page);
+    await page.goto("/station/KDFW");
+    await page.getByTestId("climate-charts-link").click();
+    await expect(page).toHaveURL(/\/station\/KDFW\/climate$/);
+    const glance = page.getByTestId("climate-glance");
+    await expect(glance).toBeVisible({ timeout: 15_000 });
+    await expect(glance.locator("#glance-sum")).toContainText(/^Summary: \d{4} has run .+ days were warmer than normal for both the high and the low/);
+    await expect(page.getByTestId("climate-howoften").locator("#hist-sum")).toContainText("History only, not a forecast.");
+    await expect(page.getByTestId("climate-warmest").locator("tbody tr")).toHaveCount(10);
+    await page.getByTestId("climate-months").getByText("Show as a table").click();
+    await expect(page.getByTestId("climate-months").getByRole("table")).toContainText(/Normal/);
+    const cells = page.getByTestId("climate-calendar").getByRole("listitem");
+    expect(await cells.count()).toBeGreaterThanOrEqual(28);
+    await expect(page.getByTestId("climate-calendar").getByRole("listitem", { name: /: high \d+°, [+−]?\d+° vs normal$/ }).first()).toBeVisible();
+    await expect(page.getByTestId("climate-charts-source")).toContainText("records use the NWS threaded city record");
+    await expect(page.locator("body")).not.toContainText(/will (reach|hit|settle)|likely to|expected to (reach|hit)/i);
+    await axe(page, "climate premium");
+    await page.getByRole("group", { name: "Range" }).getByRole("button", { name: "Last 12 months" }).click();
+    await expect(page.getByRole("group", { name: "Range" }).getByRole("button", { name: "Last 12 months" })).toHaveAttribute("aria-pressed", "true");
+    await expect(glance.locator("#glance-sum")).toContainText(/^Summary: The last 12 months have run/);
+    expect(urls.some((u) => u.includes("/api/premium/stations/KDFW/climate?range=12m"))).toBe(true);
+  }); // prettier-ignore
+
+  test("unknown station: 404", async ({ page }) => {
+    const res = await page.goto("/station/KZZZ/climate");
+    expect(res?.status()).toBe(404);
+  });
 });

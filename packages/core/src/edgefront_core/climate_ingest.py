@@ -27,7 +27,7 @@ from sqlalchemy import func, insert, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from edgefront_core.db import session_scope
-from edgefront_core.models import ClimateDaily, ClimateNormal, Station
+from edgefront_core.models import ClimateDaily, ClimateNormal, CliProduct, Station
 from edgefront_core.source_health import record_failure, record_success
 
 log = logging.getLogger("edgefront.climate")
@@ -282,6 +282,7 @@ class ClimateResult:
     changed: int = 0
     normals: int = 0
     errors: list[str] = field(default_factory=list)
+    normal_diffs: list[str] = field(default_factory=list)
 
 
 def run_climate_ingest(
@@ -342,9 +343,18 @@ def run_climate_ingest(
                 extra={"source": SOURCE, "station": station_id, "error": str(exc)[:300]},
             )
         sleep(pause)
+    with session_scope(factory) as s:
+        res.normal_diffs = normal_differences(s, today - timedelta(days=1))
+    if res.normal_diffs:
+        log.warning(
+            "CLI and RCC-ACIS normals differ by 2 F or more",
+            extra={"source": SOURCE, "differences": res.normal_diffs},
+        )
     notes = f"stations {res.stations}, new {res.new}, changed {res.changed}, normals {res.normals}"
     if res.backfilled:
         notes += f", backfilled {', '.join(res.backfilled)}"
+    if res.normal_diffs:
+        notes += f", normals differ: {'; '.join(res.normal_diffs)}"
     with session_scope(factory) as s:
         if res.errors and len(res.errors) == res.stations:
             record_failure(s, SOURCE, now, "; ".join(res.errors)[:2000])
@@ -363,6 +373,32 @@ def run_climate_ingest(
         },
     )
     return res
+
+
+NORMAL_DIFF_F = 2  # owner 2026-12-05: log a day where the CLI and RCC-ACIS normals differ by >= 2
+
+
+def normal_differences(session: Session, day: date) -> list[str]:
+    """Stations whose CLI for `day` prints a normal that differs from the stored RCC-ACIS normal
+    by NORMAL_DIFF_F or more, e.g. "KDFW 2026-12-04 high CLI 63 / RCC-ACIS 60"."""
+    out: list[str] = []
+    seen: set[str] = set()
+    rows = session.execute(
+        select(CliProduct.station_id, CliProduct.normal_high_f, CliProduct.normal_low_f)
+        .where(CliProduct.climate_date == day)
+        .order_by(CliProduct.station_id, CliProduct.issued_at.desc())
+    ).all()
+    for sid, cli_hi, cli_lo in rows:
+        if sid in seen or (cli_hi is None and cli_lo is None):
+            continue
+        seen.add(sid)  # the latest CLI for the day only
+        n = session.get(ClimateNormal, (sid, day.month, day.day))
+        if n is None:
+            continue
+        for kind, cli, acis in (("high", cli_hi, n.max_f), ("low", cli_lo, n.min_f)):
+            if cli is not None and acis is not None and abs(cli - acis) >= NORMAL_DIFF_F:
+                out.append(f"{sid} {day.isoformat()} {kind} CLI {cli} / RCC-ACIS {acis}")
+    return out
 
 
 def _older_than_a_year(at: datetime, now: datetime) -> bool:

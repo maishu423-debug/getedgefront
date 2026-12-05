@@ -30,11 +30,11 @@ import argparse
 import hashlib
 import math
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from edgefront_core.db import get_engine, make_sessionmaker, session_scope
@@ -271,6 +271,7 @@ def seed_climate_e2e(factory: sessionmaker[Session], now: datetime) -> int:
                 updated_at=now,
             )
         )
+        n += _seasonal_history(s, sid, today, now)
         for k in range(1, 11):  # 16:28..16:33 CST = 22:28..22:33Z
             at = datetime(
                 today.year, today.month, today.day, 22, 28 + k % 6, tzinfo=UTC
@@ -281,6 +282,38 @@ def seed_climate_e2e(factory: sessionmaker[Session], now: datetime) -> int:
                 raw_text="e2e", raw_hash=f"e2e{k}", source=MARK, fetched_at=at,
             ))  # fmt: skip
     return n
+
+
+def _seasonal_history(s: Session, sid: str, today: date, now: datetime) -> int:
+    """For the Premium charts: a smooth made-up seasonal history 1991..yesterday and normals for
+    every other calendar day. Today's calendar date keeps the fixed values the tests check."""
+    skip = (today.month, today.day)
+
+    def season(x: date) -> float:
+        return math.cos(2 * math.pi * (x.timetuple().tm_yday - 200) / 365.25)
+
+    rows = []
+    d = date(1991, 1, 1)
+    while d < today:
+        if (d.month, d.day) != skip:
+            hi = round(77 + 19 * season(d)) + ((d.toordinal() * 7919) % 13) - 6  # repeatable
+            rows.append(
+                {"station_id": sid, "date": d, "max_f": hi, "min_f": hi - 20,
+                 "source_sid": MARK, "updated_at": now}
+            )  # fmt: skip
+        d += timedelta(days=1)
+    for i in range(0, len(rows), 5000):
+        s.execute(insert(ClimateDaily), rows[i : i + 5000])
+    for k in range(366):
+        x = date(2024, 1, 1) + timedelta(days=k)  # a leap year: Feb 29 included
+        if (x.month, x.day) != skip:
+            s.add(
+                ClimateNormal(
+                    station_id=sid, month=x.month, day=x.day, max_f=round(77 + 19 * season(x)),
+                    min_f=round(57 + 19 * season(x)), source_sid=MARK, updated_at=now,
+                )
+            )  # fmt: skip
+    return len(rows)
 
 
 NOTICE_STATION, SILENT_NEIGHBOUR = "KDTO", "KADS"

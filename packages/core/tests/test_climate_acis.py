@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -234,3 +234,41 @@ def test_station_without_history_or_normals(two: sessionmaker[Session]) -> None:
         c = day_climate(s, s.get(Station, "KBKF"), 12, 3, before=date(2026, 12, 5))  # type: ignore[arg-type]
     assert c is not None
     assert (c.record_high, c.record_low, c.normal_high_f, c.threaded) == (None, None, None, False)
+
+
+def test_normal_differences_of_2f_or_more_are_listed(two: sessionmaker[Session]) -> None:
+    from edgefront_core.climate_ingest import normal_differences
+    from edgefront_core.models import CliProduct
+
+    d = date(2026, 12, 4)
+    with session_scope(two) as s:
+        s.add(
+            ClimateNormal(
+                station_id="KNYC",
+                month=12,
+                day=4,
+                max_f=48,
+                min_f=37,
+                source_sid="NYCthr",
+                updated_at=NOW,
+            )
+        )
+        for pid, at, hi, lo in [("old", NOW - timedelta(hours=8), 40, 37), ("new", NOW, 50, 38)]:
+            s.add(
+                CliProduct(
+                    product_id=pid,
+                    station_id="KNYC",
+                    issued_at=at,
+                    climate_date=d,
+                    normal_high_f=hi,
+                    normal_low_f=lo,
+                    raw_text="x",
+                    raw_hash=pid,
+                    source="s",
+                    fetched_at=at,
+                )
+            )
+    with session_scope(two) as s:
+        # the latest CLI only: high 50 vs 48 (2 °F, listed), low 38 vs 37 (1 °F, not listed)
+        assert normal_differences(s, d) == ["KNYC 2026-12-04 high CLI 50 / RCC-ACIS 48"]
+        assert normal_differences(s, date(2026, 12, 3)) == []
