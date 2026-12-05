@@ -17,14 +17,27 @@ venue view does not use it until you answer.
   Robinhood's <city> point". RTMA ingest is a future phase (CONTEXT).
 - **New Orleans (KMSY)** is a Kalshi city: noted in CONTEXT as a possible 29th station, not added.
 
+## Decisions (owner, 2026-12-05)
+
+- **No venue rules on the site.** We are data providers: venue names stay as plain labels (which
+  station a market uses), no logos, the "not affiliated" footer stays. The venue box shows only
+  "Station: X" and "Our reading so far today". The rule wording in this file is internal reference.
+- **Polymarket (intl)** shows our reading too. Its station is the `ids=` in each market's
+  Resolution Source link (not its rules text, which is no longer needed). A monthly worker job
+  (`venue_check`, 1st of the month 10:30 UTC) re-reads those links from Polymarket's public Gamma
+  API and logs a warning if a station changes or a market appears for one of our cities; the
+  mapping is changed by hand only.
+- **Robinhood ≈** shows our reading of the station nearest its RTMA point, with the line
+  "Nearest station to Robinhood's point · not its data source".
+
 ## Summary (as implemented: `data/venues.yaml`, `data/stations.yaml`)
 
 | Venue | Source named in the rules | Stations | On the site |
 |---|---|---|---|
-| **Kalshi** | The Weather Company first, then the NWS (GLOBALTEMPERATURE terms) | the CLI location of each market (20 of our cities) | rule + "our reading so far" at that station |
-| **Polymarket US** | NWS Daily Climate Report (CLI) | KNYC, KSFO, KMIA, KMDW, KLAX, KPHL | rule + "our reading so far" at that station |
-| **Polymarket (intl)** | Aviation Weather Center METAR (Resolution Source) | KLGA, KORD, KDAL, KATL, KMIA, KSEA, KDEN, KHOU, KSFO, KAUS, KLAX | station + source, no number ("rule being confirmed") |
-| **Robinhood** | NOAA RTMA grid point, "not Weather Underground" | none (22 grid points) | RTMA statement + our nearest station and its distance, no number |
+| **Kalshi** | The Weather Company first, then the NWS (GLOBALTEMPERATURE terms) | the CLI location of each market (20 of our cities) | station + "our reading so far" |
+| **Polymarket US** | NWS Daily Climate Report (CLI) | KNYC, KSFO, KMIA, KMDW, KLAX, KPHL | station + "our reading so far" |
+| **Polymarket (intl)** | Aviation Weather Center METAR (Resolution Source) | KLGA, KORD, KDAL, KATL, KMIA, KSEA, KDEN, KHOU, KSFO, KAUS, KLAX; lows also at KLGA, KMIA, KSEA, KDEN, KHOU, KAUS, KLAX (open markets, 2026-12-05) | station + "our reading so far" |
+| **Robinhood ≈** | NOAA RTMA grid point, "not Weather Underground" | none (22 grid points) | our nearest station + "our reading so far" + "Nearest station to Robinhood's point · not its data source" |
 
 ## Polymarket US: the CFTC filing of 2026-11-18 (TEMPMETARD)
 
@@ -154,11 +167,12 @@ and ~8 km from Central Park.
 
 ## Open questions
 
-- **Q2:** the polymarket.com Rules text (you're pasting it). Until then: Polymarket (intl) shows station
-  + source, no number.
+- ~~Q2: the polymarket.com Rules text~~: dropped (owner, 2026-12-05); the station comes from the
+  Resolution Source link, re-checked monthly.
 - Which current Polymarket US markets are TEMPMETARD (METAR) rather than CLI (see above).
-- Lows: Polymarket (intl) low markets confirmed for NYC (KLGA) only; Robinhood lows confirmed for New
-  York and Chicago only. Other lows are listed only after their pages are checked.
+- Lows: Polymarket (intl) low markets open on 2026-12-05 for NYC, Miami, Seattle, Denver, Houston,
+  Austin and Los Angeles (Gamma API, tag `daily-temperature`); Robinhood lows confirmed for New York
+  and Chicago only. Other lows are listed only after they are seen.
 
 ## Sources (checked 2026-12-04)
 
@@ -168,6 +182,7 @@ and ~8 km from Central Park.
 - Kalshi help: https://help.kalshi.com/markets/popular-markets/weather-markets (dated July 22, 2026).
 - Polymarket US weather FAQ: https://docs.polymarket.us/faqs/weather-faqs ; rulebook
   https://polymarketexchange.com/files/legal/Polymarket%20US%20Rulebook%20(2026.08.05).pdf (no weather terms).
+- Polymarket Gamma API (2026-12-05, monthly job): `https://gamma-api.polymarket.com/events?tag_slug=daily-temperature&closed=false&limit=50&offset=…` → `resolutionSource`.
 - Polymarket.com events (Resolution Source ids=): https://polymarket.com/event/highest-temperature-in-nyc-on-december-5-2026
   and the same slug for chicago, dallas, atlanta, miami, seattle, denver, houston, san-francisco,
   austin, los-angeles; lowest-temperature-in-nyc-on-december-5-2026.

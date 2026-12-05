@@ -25,6 +25,7 @@ from edgefront_core.nws_products import NwsProductLister
 from edgefront_core.retention import run_retention
 from edgefront_core.settings import get_settings
 from edgefront_core.timeutil import utcnow
+from edgefront_core.venue_check import run_venue_check
 from edgefront_worker.grib.ingest import GribModelIngest
 from edgefront_worker.hfmetar import HfmetarIngest
 from edgefront_worker.watchdog import check_sources
@@ -99,6 +100,16 @@ def nearby_check_job(factory: sessionmaker[Session]) -> None:
             )
     except Exception:
         log.exception("nearby check failed", extra={"source": "nearby_check"})
+
+
+def venue_check_job(factory: sessionmaker[Session]) -> None:
+    """Monthly (owner, 2026-12-05): is each Polymarket (intl) market still on the station we map?
+    A change is logged as a warning; the mapping is only ever changed by hand."""
+    try:
+        with make_client() as client:
+            run_venue_check(factory, client, utcnow())
+    except Exception:  # logged + recorded in source_health by run_venue_check
+        log.warning("venue check job ended with an error", extra={"source": "venue_check"})
 
 
 class WatchdogJob:

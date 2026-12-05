@@ -148,6 +148,7 @@
     - {venue: kalshi, kind: low, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket_us, kind: high, market: null, settlement_source: "NWS Daily Climate Report (CLI)", rules_url: "https://docs.polymarket.us/faqs/weather-faqs", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
+    - {venue: polymarket, kind: low, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
 - id: KJAX
   name: "Jacksonville Intl"
@@ -291,6 +292,7 @@
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: kalshi, kind: low, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
+    - {venue: polymarket, kind: low, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
 - id: KSAT
   name: "San Antonio Intl"
@@ -322,6 +324,7 @@
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: kalshi, kind: low, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
+    - {venue: polymarket, kind: low, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
 - id: KSDF
   name: "Louisville · Muhammad Ali Intl"
@@ -352,6 +355,7 @@
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: kalshi, kind: low, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
+    - {venue: polymarket, kind: low, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
 - id: KBKF
   name: "Denver · Buckley"
   city: "Denver"
@@ -398,6 +402,7 @@
     - {venue: kalshi, kind: low, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket_us, kind: high, market: null, settlement_source: "NWS Daily Climate Report (CLI)", rules_url: "https://docs.polymarket.us/faqs/weather-faqs", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
+    - {venue: polymarket, kind: low, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
 - id: KSFO
   name: "San Francisco Intl"
@@ -431,6 +436,7 @@
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: kalshi, kind: low, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
+    - {venue: polymarket, kind: low, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
 - id: KLAS
   name: "Las Vegas · Harry Reid"

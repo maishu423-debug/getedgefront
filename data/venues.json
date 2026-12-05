@@ -72,7 +72,8 @@
    "polymarket": {
     "station": "KAUS",
     "kinds": [
-     "high"
+     "high",
+     "low"
     ]
    },
    "robinhood": {
@@ -207,7 +208,8 @@
    "polymarket": {
     "station": "KDEN",
     "kinds": [
-     "high"
+     "high",
+     "low"
     ]
    }
   },
@@ -242,7 +244,8 @@
    "polymarket": {
     "station": "KHOU",
     "kinds": [
-     "high"
+     "high",
+     "low"
     ]
    },
    "robinhood": {
@@ -315,7 +318,8 @@
    "polymarket": {
     "station": "KLAX",
     "kinds": [
-     "high"
+     "high",
+     "low"
     ]
    },
    "robinhood": {
@@ -364,7 +368,8 @@
    "polymarket": {
     "station": "KMIA",
     "kinds": [
-     "high"
+     "high",
+     "low"
     ]
    },
    "robinhood": {
@@ -602,7 +607,8 @@
    "polymarket": {
     "station": "KSEA",
     "kinds": [
-     "high"
+     "high",
+     "low"
     ]
    },
    "robinhood": {

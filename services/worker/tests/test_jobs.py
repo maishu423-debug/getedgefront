@@ -48,6 +48,7 @@ def test_scheduler_has_all_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
             "retention",
             "native_unit_check",
             "nearby_check",
+            "venue_check",
         }
     finally:
         settings.get_settings.cache_clear()
