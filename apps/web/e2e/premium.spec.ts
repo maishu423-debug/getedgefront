@@ -641,3 +641,31 @@ test.describe("live map, nearby stations (v3 Phase 12 F)", () => {
     await axe(page, "map nearby");
   }); // prettier-ignore
 });
+
+test.describe("climate strip and release schedule (v3 Phase 13, free)", () => {
+  test("KDFW: normals, tied record years, today excluded, source line, schedule", async ({ page }) => {
+    await page.goto("/station/KDFW");
+    const clim = page.getByTestId("climate-today");
+    await clim.scrollIntoViewIfNeeded();
+    await expect(clim.getByRole("heading", { name: /^Today vs climate · [A-Z][a-z]{2} \d{1,2}$/ })).toBeVisible();
+    await expect(clim.getByTestId("climate-normal")).toContainText("60° / 41°");
+    await expect(clim.getByTestId("climate-record-high")).toContainText("84° (1998, 2017)");
+    await expect(clim.getByTestId("climate-record-low")).toContainText("22° (2006)");
+    await expect(clim.getByTestId("climate-source")).toContainText(/NOAA RCC-ACIS, 1991–2020 normals · records since \d{4} \(NWS threaded record\)/);
+    await expect(clim.getByTestId("climate-source")).toContainText("Today does not count toward a record here.");
+    const sched = page.getByTestId("release-schedule");
+    await expect(sched.getByTestId("release-cli_intraday")).toContainText("CLI · intraday");
+    await expect(sched.getByTestId("release-cli_intraday")).toContainText(/(Next expected|Usually) 4:3\d PM CST/);
+    await expect(sched).toContainText("Not an NWS schedule.");
+    await expect(page.locator("body")).not.toContainText(/will settle|likely to/i);
+    await axe(page, "climate strip");
+  }); // prettier-ignore
+
+  test("a station without climate data says so; no release rows", async ({ page }) => {
+    await page.goto("/station/KNYC");
+    const clim = page.getByTestId("climate-today");
+    await clim.scrollIntoViewIfNeeded();
+    await expect(clim.getByTestId("climate-none")).toBeVisible();
+    await expect(page.getByTestId("release-schedule")).toContainText("No DSM or CLI reports received for this station yet.");
+  }); // prettier-ignore
+});

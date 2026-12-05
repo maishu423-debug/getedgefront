@@ -767,3 +767,35 @@ class MapResponse(BaseModel):
     generated_at: datetime
     source: HfSourceRef
     stations: list[MapStationOut]
+
+
+# ---------------------------------------------------------------- v3 Phase 13: climate
+
+
+class ClimateRecordOut(BaseModel):
+    value_f: int
+    years: list[int]  # every year it was reached, oldest first
+
+
+class ReleaseRowOut(BaseModel):
+    series: Literal["dsm", "cli_intraday", "cli_final"]
+    label: str
+    samples: int  # issues seen in the last 60 days
+    usual_local: str | None  # "HH:MM" local standard time (median); None = too few samples
+    range_local: tuple[str, str] | None  # typical range (25th-75th percentile)
+    issued_today_at: datetime | None
+    next_expected_at: datetime | None
+
+
+class ClimateTodayResponse(BaseModel):
+    generated_at: datetime
+    station_id: str
+    climate_date: date  # today, local standard time
+    source_sid: str | None  # RCC-ACIS id; "NYCthr" = the NWS threaded record
+    threaded: bool
+    since: date | None  # first day of history
+    normal_high_f: int | None
+    normal_low_f: int | None
+    record_high: ClimateRecordOut | None
+    record_low: ClimateRecordOut | None
+    releases: list[ReleaseRowOut]

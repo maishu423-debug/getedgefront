@@ -14,7 +14,7 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 from starlette.responses import Response as StarletteResponse
 
-from edgefront_api import daily, model_guidance, services
+from edgefront_api import climate_api, daily, model_guidance, services
 from edgefront_api import schemas as s
 from edgefront_api.health import check_health
 from edgefront_api.internal import INTERNAL_PREFIX, internal_router, require_internal_token
@@ -151,6 +151,11 @@ def observed(
 @router.get("/stations/{station_id}/daily-summaries", response_model=s.DailySummariesResponse)
 def daily_summaries(st: StationDep, session: SessionDep, now: NowDep) -> s.DailySummariesResponse:
     return daily.daily_summaries(session, st, now)
+
+
+@router.get("/stations/{station_id}/climate-today", response_model=s.ClimateTodayResponse)
+def climate_today(st: StationDep, session: SessionDep, now: NowDep) -> s.ClimateTodayResponse:
+    return climate_api.climate_today(session, st, now)
 
 
 @router.get("/stations/{station_id}/forecast", response_model=s.ForecastResponse)
