@@ -32,7 +32,8 @@ NOW = datetime(2026, 12, 5, 11, 0, tzinfo=UTC)
 
 
 def fx(name: str) -> dict[str, Any]:
-    return json.loads((FIXTURES / "acis" / name).read_text(encoding="utf-8"))
+    body: dict[str, Any] = json.loads((FIXTURES / "acis" / name).read_text(encoding="utf-8"))
+    return body
 
 
 # ---------------------------------------------------------------- parsing
@@ -126,7 +127,7 @@ def test_registry_climate_sources() -> None:
     assert all(reg.values())
     assert reg["KNYC"] == "NYCthr"
     assert reg["KDAL"] == "DALthr"
-    assert {k for k, v in reg.items() if not v.endswith("thr")} == {"KMDW", "KHOU", "KBKF"}
+    assert {k for k, v in reg.items() if not (v or "").endswith("thr")} == {"KMDW", "KHOU", "KBKF"}
 
 
 def test_first_run_backfills_then_recent_only(two: sessionmaker[Session]) -> None:
