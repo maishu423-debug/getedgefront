@@ -53,6 +53,7 @@ Each phase gets its own prompt file (`PROMPT_v3_phase12_*.md` …) when we start
 ## 5. Bucket list (later, not scheduled)
 - **NOAA RTMA ingest:** Robinhood's markets settle on RTMA grid points (downtown point per city); ingest RTMA from NODD AWS to show that value.
 - **New Orleans (KMSY):** a Kalshi city we don't cover; possible 29th station.
+- **Climate page "Compare years" view:** the third range tab in design `Climate.dc.html`; dropped from Phase 13 until its content is defined (owner, 2026-12-05).
 - **Alerts:** email + browser push (and maybe Telegram/SMS). Rule types: new high/low so far, crosses °F, CLI/DSM issued, 5-minute above the METAR high, upwind drop/wind shift, data delayed. Open: iPhone push needs "Add to Home Screen"; limits per user (suggested 25 rules / 50 notifications a day). Design exists: canvas `Alerts.dc.html`.
 
 ## 6. Decisions (owner, 2026-12-03)

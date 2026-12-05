@@ -833,7 +833,12 @@ class HistogramOut(BaseModel):
     window_end: str
     days: int
     bins: list[tuple[int, int]]  # (range start °F, count): the range is start..start+1
-    threshold_f: int | None  # today's high so far, as its range start
+    # default threshold (owner 2026-12-05): the higher of today's high so far and today's normal
+    # high, as its 2 °F range start; the page lets the reader move it in 2 °F steps
+    threshold_f: int | None
+    threshold_basis: Literal["high_so_far", "normal_high"] | None
+    high_so_far_f: int | None
+    normal_high_f: int | None
     at_or_above: int
     most_common: int | None
 

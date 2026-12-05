@@ -195,8 +195,15 @@ const Dash = ({ c }: { c: string }) => <span className="inline-block w-4 border-
 
 // ---------------------------------------------------------------- how often
 
+/** Days at or above `t` in the 2 °F bins. */
+export function atOrAbove(bins: [number, number][], t: number): number {
+  return bins.reduce((n, [b, c]) => (b >= t ? n + c : n), 0);
+}
+
 function HowOften({ d }: { d: ClimateChartsResponse }) {
   const h = d.how_often;
+  // owner 2026-12-05: the reader can move the threshold in 2 °F steps; nothing is saved
+  const [picked, setPicked] = useState<number | null>(null);
   const [ws, we] = [h.window_start, h.window_end].map((s) => md(`2000-${s}`));
   const sub = `Daily highs from ${ws} to ${we}, ${h.first_year}–${h.last_year} (${h.days} days), in 2 °F ranges like the market brackets`;
   if (!h.bins.length) {
@@ -205,29 +212,45 @@ function HowOften({ d }: { d: ClimateChartsResponse }) {
   const W = 760, H = 230, L = 12, R = 748, B = 200, T = 12; // prettier-ignore
   const max = Math.max(...h.bins.map(([, c]) => c), 1);
   const bw = (R - L) / h.bins.length;
+  const lowest = h.bins[0]![0];
+  const highest = h.bins[h.bins.length - 1]![0] + 2; // one step past the warmest range: 0 days
+  const t = Math.min(highest, Math.max(lowest, picked ?? h.threshold_f ?? h.most_common ?? lowest));
+  const n = atOrAbove(h.bins, t);
+  const pct = h.days ? Math.round((100 * n) / h.days) : 0;
   const common = h.most_common;
-  const pct = h.days ? Math.round((100 * h.at_or_above) / h.days) : 0;
-  const summary =
-    (h.threshold_f !== null
-      ? `Summary: highs of ${h.threshold_f}° or more (today's high so far is in the ${h.threshold_f}–${h.threshold_f + 1}° range) happened on ${h.at_or_above} of ${h.days} days (${pct}%). `
-      : "Summary: no high reported yet today. ") +
-    (common !== null ? `Most common range: ${common}–${common + 1}°. ` : "") +
-    "History only, not a forecast."; // prettier-ignore
+  const basis =
+    h.threshold_basis === "high_so_far"
+      ? `today's high so far (${h.high_so_far_f}°)${h.normal_high_f !== null ? `, at or above the normal high of ${h.normal_high_f}°` : ""}`
+      : h.threshold_basis === "normal_high"
+        ? `today's normal high (${h.normal_high_f}°)${h.high_so_far_f !== null ? `, above the high so far of ${h.high_so_far_f}°` : ""}`
+        : null;
+  const step = (k: number) => setPicked(Math.min(highest, Math.max(lowest, t + 2 * k)));
+  const btn = "inline-flex size-9 items-center justify-center rounded-[8px] border border-border bg-surface font-mono text-[18px] font-semibold text-ink hover:border-brand/50 disabled:cursor-not-allowed disabled:text-muted-2"; // prettier-ignore
   return (
     <Card title="How often does it get this warm?" sub={sub} testId="climate-howoften">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Threshold">
+        <button type="button" className={btn} onClick={() => step(-1)} disabled={t <= lowest} aria-label="Lower the threshold by 2 °F">−</button>
+        <span className="min-w-[88px] text-center font-mono text-[15px] font-semibold" data-testid="climate-threshold">{t}° or more</span>
+        <button type="button" className={btn} onClick={() => step(1)} disabled={t >= highest} aria-label="Raise the threshold by 2 °F">+</button>
+        {picked !== null && picked !== h.threshold_f && h.threshold_f !== null ? (
+          <button type="button" className="text-[13px] font-semibold text-brand underline" onClick={() => setPicked(null)}>Back to {h.threshold_f}°</button>
+        ) : null}
+      </div>
       <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-labelledby="hist-sum">
         {h.bins.map(([b, c], i) => {
           const bh = ((B - T) * c) / max;
-          const hot = h.threshold_f !== null && b >= h.threshold_f;
           return (
             <g key={b}>
-              <rect x={L + i * bw + 2} y={B - bh} width={Math.max(1, bw - 4)} height={bh} rx="3" fill={hot ? C.hi : C.teal} />
+              <rect x={L + i * bw + 2} y={B - bh} width={Math.max(1, bw - 4)} height={bh} rx="3" fill={b >= t ? C.hi : C.teal} />
               {bw > 30 || i % 2 === 0 ? <text x={L + i * bw + bw / 2} y={B + 16} textAnchor="middle" fontFamily="var(--font-mono)" fontSize="10.5" fill={C.axis}>{b}–{b + 1}</text> : null}
             </g>
           );
         })}
       </svg>
-      <p id="hist-sum" className="text-[13.5px] text-text-2">{summary}</p>
+      <p id="hist-sum" className="text-[13.5px] text-text-2" aria-live="polite" data-testid="climate-howoften-summary">
+        Highs of {t}° or more: {n} of {h.days} days ({pct}%).{common !== null ? ` Most common range: ${common}–${common + 1}°.` : ""} History only, not a forecast.
+      </p>
+      {basis ? <p className="text-[12.5px] text-muted-2">The threshold starts at {basis}. Use − and + to move it in 2 °F steps.</p> : null}
       <details>
         <summary className="cursor-pointer text-[13px] font-semibold text-brand">Show as a table</summary>
         <table className="mt-2 w-full text-[13px]">

@@ -231,6 +231,9 @@ export interface ClimateChartsResponse {
     days: number;
     bins: [number, number][];
     threshold_f: number | null;
+    threshold_basis: "high_so_far" | "normal_high" | null;
+    high_so_far_f: number | null;
+    normal_high_f: number | null;
     at_or_above: number;
     most_common: number | null;
   };

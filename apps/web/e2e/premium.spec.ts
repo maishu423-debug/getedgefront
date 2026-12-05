@@ -701,6 +701,20 @@ test.describe("Climate page (v3 Phase 13)", () => {
     await expect(glance).toBeVisible({ timeout: 15_000 });
     await expect(glance.locator("#glance-sum")).toContainText(/^Summary: \d{4} has run .+ days were warmer than normal for both the high and the low/);
     await expect(page.getByTestId("climate-howoften").locator("#hist-sum")).toContainText("History only, not a forecast.");
+    // threshold control: starts at max(high so far, normal high); − / + by 2 °F, keyboard too
+    const thr = page.getByTestId("climate-threshold");
+    const start = Number((await thr.innerText()).match(/^(\d+)°/)![1]);
+    const sum = page.getByTestId("climate-howoften-summary");
+    await expect(sum).toContainText(new RegExp(`^Highs of ${start}° or more: \\d+ of \\d+ days \\(\\d+%\\)\\.`));
+    await page.getByRole("button", { name: "Raise the threshold by 2 °F" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(thr).toHaveText(`${start + 2}° or more`);
+    await expect(sum).toContainText(`Highs of ${start + 2}° or more:`);
+    await page.getByRole("button", { name: "Lower the threshold by 2 °F" }).click();
+    await page.getByRole("button", { name: "Lower the threshold by 2 °F" }).click();
+    await expect(thr).toHaveText(`${start - 2}° or more`);
+    await page.getByRole("button", { name: `Back to ${start}°` }).click();
+    await expect(thr).toHaveText(`${start}° or more`);
     await expect(page.getByTestId("climate-warmest").locator("tbody tr")).toHaveCount(10);
     await page.getByTestId("climate-months").getByText("Show as a table").click();
     await expect(page.getByTestId("climate-months").getByRole("table")).toContainText(/Normal/);
