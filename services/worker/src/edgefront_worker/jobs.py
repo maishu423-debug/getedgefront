@@ -29,6 +29,7 @@ from edgefront_core.retention import run_retention
 from edgefront_core.settings import get_settings
 from edgefront_core.timeutil import utcnow
 from edgefront_core.venue_check import run_venue_check
+from edgefront_worker.grib.hrrr import HrrrIngest
 from edgefront_worker.grib.ingest import GribModelIngest
 from edgefront_worker.hfmetar import HfmetarIngest
 from edgefront_worker.watchdog import check_sources
@@ -122,6 +123,20 @@ def nbp_job(factory: sessionmaker[Session]) -> None:
             run_nbp_ingest(factory, client, utcnow())
     except Exception:  # logged + recorded in source_health by run_nbp_ingest
         log.warning("nbp job ended with an error", extra={"source": "nbm_nbp"})
+
+
+class HrrrJob:
+    """v3 Phase 14: HRRR 2 m temperature, hourly runs (one long-lived client)."""
+
+    def __init__(self) -> None:
+        self.client: httpx.Client = make_client(timeout=60)
+        self.ingest = HrrrIngest(self.client)
+
+    def __call__(self, factory: sessionmaker[Session]) -> None:
+        try:
+            self.ingest.run(factory)
+        except Exception:  # logged + recorded in source_health by HrrrIngest
+            log.warning("hrrr job ended with an error", extra={"source": "model-hrrr"})
 
 
 def climate_job(factory: sessionmaker[Session]) -> None:

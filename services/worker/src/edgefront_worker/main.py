@@ -16,6 +16,7 @@ from edgefront_core.timeutil import utcnow
 from edgefront_worker.heartbeat import heartbeat
 from edgefront_worker.jobs import (
     HfmetarJob,
+    HrrrJob,
     ProductJobs,
     WatchdogJob,
     alert_mailer,
@@ -99,6 +100,16 @@ def build_scheduler() -> BlockingScheduler:
         id="metar",
         next_run_time=utcnow(),  # first run backfills 36 h
         misfire_grace_time=120,
+    )
+    scheduler.add_job(
+        HrrrJob(),  # HRRR 2 m temperature: hourly runs, out ~50 min after the hour
+        "interval",
+        minutes=15,
+        jitter=30,
+        args=[factory],
+        id="hrrr",
+        next_run_time=utcnow() + timedelta(minutes=4),
+        misfire_grace_time=300,
     )
     scheduler.add_job(
         nbp_job,  # NBM NBP: 00/06/12/18Z cycles
