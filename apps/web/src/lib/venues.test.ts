@@ -2,15 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import registry from "@/generated/stations.json";
 
-import {
-  cityVenues,
-  ruleText,
-  VENUE_INFO,
-  VENUE_LABEL,
-  venueMatches,
-  venueStation,
-  venueTagTitle,
-} from "./venues";
+import { cityVenues, VENUE_LABEL, venueMatches, venueStation, venueTagTitle } from "./venues";
 
 const IDS = new Set(registry.stations.map((s) => s.id));
 
@@ -22,7 +14,6 @@ describe("venue mapping (v3 Phase 12 D)", () => {
     expect(venueStation(c, "polymarket")).toBe("KLGA");
     expect(c.polymarket?.kinds).toEqual(["high", "low"]);
     expect(c.robinhood?.nearest).toMatch(/^K[A-Z0-9]{3}$/);
-    expect(ruleText(c, "kalshi")).toContain("Central Park (CLINYC)");
   });
 
   it("Chicago: Kalshi on KMDW, Polymarket (intl) on KORD", () => {
@@ -49,12 +40,11 @@ describe("venue mapping (v3 Phase 12 D)", () => {
     }
   });
 
-  it("Robinhood: RTMA point, no number, nearest station labelled as not its source", () => {
-    const c = cityVenues("New York")!;
-    const t = ruleText(c, "robinhood");
-    expect(t).toMatch(/^Robinhood settles on NOAA RTMA at 40\.7141, -74\.0129 \(New York\)/);
-    expect(t).toContain("we don't have that data yet");
-    expect(venueTagTitle("robinhood", "New York")).toContain("not Robinhood's source");
+  it("tag tooltips name the station's use only, never a rule", () => {
+    expect(venueTagTitle("kalshi", "New York")).toBe("Kalshi uses this station");
+    expect(venueTagTitle("robinhood", "New York")).toBe(
+      "Nearest station to Robinhood's New York point",
+    );
     expect(VENUE_LABEL.robinhood).toBe("Robinhood ≈");
   });
 
@@ -66,8 +56,9 @@ describe("venue mapping (v3 Phase 12 D)", () => {
     expect(venueMatches("robinhood", "all")).toBe(true);
   });
 
-  it("wording: never a predicted settlement value", () => {
-    const all = JSON.stringify(VENUE_INFO);
-    expect(all).not.toMatch(/will settle at|expected to settle|likely to settle/i);
+  it("wording: no rule text and no predicted settlement value", () => {
+    for (const v of ["kalshi", "polymarket_us", "polymarket", "robinhood"] as const) {
+      expect(venueTagTitle(v, "Dallas")).not.toMatch(/settles|rule|will settle|expected to/i);
+    }
   });
 });

@@ -1,21 +1,13 @@
 /**
- * Venue mapping (v3 Phase 12 D), built from data/venues.json (tools/write_venues.py, checked
- * against each venue's published rules; sources in docs/venues.md).
- *
- * Wording rules: "settles on", "rule", "our reading". Never a predicted settlement value.
+ * Venue mapping (v3 Phase 12 D), built from data/venues.json (tools/write_venues.py; sources in
+ * docs/venues.md). The site shows which station a venue uses and our reading of it, never the
+ * venues' rules (owner, 2026-12-05) and never a predicted settlement value.
  */
 import data from "@/generated/venues.json";
 
 import type { Venue } from "./types";
 
 export type Kind = "high" | "low";
-
-export interface VenueInfo {
-  name: string;
-  source: string;
-  rule: string;
-  rules_url: string;
-}
 
 export interface CityVenues {
   city: string;
@@ -26,8 +18,6 @@ export interface CityVenues {
   robinhood?: { lat: number; lon: number; nearest: string; nearest_km: number; kinds: Kind[] };
 }
 
-export const CHECKED: string = data.checked;
-export const VENUE_INFO = data.venues as Record<Venue, VenueInfo>;
 const CITIES = data.cities as CityVenues[];
 
 /** Short labels for tags and the venue toggle. */
@@ -58,23 +48,8 @@ export function venueStation(c: CityVenues, v: Venue): string | null {
   return c[v]?.station ?? null;
 }
 
-/** Tooltip for a venue tag on a station's row. */
+/** Tooltip for a venue tag on a station's row: which venue uses the station, nothing more. */
 export function venueTagTitle(v: Venue, city: string): string {
-  if (v === "robinhood")
-    return `Nearest station to Robinhood's ${city} point (not Robinhood's source)`;
-  return `${VENUE_INFO[v].name} settles on ${VENUE_INFO[v].source}`;
-}
-
-/** Rule text with the city's details filled in. */
-export function ruleText(c: CityVenues, v: Venue): string {
-  const r = VENUE_INFO[v].rule;
-  if (v === "robinhood" && c.robinhood) {
-    return r
-      .replace("{lat}", c.robinhood.lat.toFixed(4))
-      .replace("{lon}", c.robinhood.lon.toFixed(4))
-      .replace("{city}", c.city);
-  }
-  if (v === "kalshi" && c.kalshi) return r.replace("{cli}", c.kalshi.cli);
-  const st = venueStation(c, v);
-  return r.replace("{station}", st ?? "");
+  if (v === "robinhood") return `Nearest station to Robinhood's ${city} point`;
+  return `${VENUE_LABEL[v]} uses this station`;
 }

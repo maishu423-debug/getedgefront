@@ -23,6 +23,7 @@ from edgefront_worker.jobs import (
     native_unit_job,
     nearby_check_job,
     retention_job,
+    venue_check_job,
 )
 from edgefront_worker.lock import hold_worker_lock
 
@@ -86,6 +87,16 @@ def build_scheduler() -> BlockingScheduler:
         id="metar",
         next_run_time=utcnow(),  # first run backfills 36 h
         misfire_grace_time=120,
+    )
+    scheduler.add_job(
+        venue_check_job,  # polymarket.com resolution-source stations vs our mapping
+        "cron",
+        day=1,
+        hour=10,
+        minute=30,
+        args=[factory],
+        id="venue_check",
+        misfire_grace_time=24 * 3600,
     )
     products = ProductJobs()
     start = utcnow()

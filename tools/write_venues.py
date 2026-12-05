@@ -87,18 +87,18 @@ PM_US = {
     "Los Angeles": "KLAX",
     "Philadelphia": "KPHL",
 }
-PM_INTL = {  # Resolution Source ids= on the Dec 5, 2026 markets
+PM_INTL = {  # Resolution Source ids= on the open polymarket.com markets, checked 2026-12-05
     "New York": ("KLGA", ["high", "low"]),
     "Chicago": ("KORD", ["high"]),
     "Dallas": ("KDAL", ["high"]),
     "Atlanta": ("KATL", ["high"]),
-    "Miami": ("KMIA", ["high"]),
-    "Seattle": ("KSEA", ["high"]),
-    "Denver": ("KDEN", ["high"]),
-    "Houston": ("KHOU", ["high"]),
+    "Miami": ("KMIA", ["high", "low"]),
+    "Seattle": ("KSEA", ["high", "low"]),
+    "Denver": ("KDEN", ["high", "low"]),
+    "Houston": ("KHOU", ["high", "low"]),
     "San Francisco": ("KSFO", ["high"]),
-    "Austin": ("KAUS", ["high"]),
-    "Los Angeles": ("KLAX", ["high"]),
+    "Austin": ("KAUS", ["high", "low"]),
+    "Los Angeles": ("KLAX", ["high", "low"]),
 }
 RH = {  # current Robinhood markets: RTMA grid point centres, as published
     "New York": (40.7141, -74.0129),
