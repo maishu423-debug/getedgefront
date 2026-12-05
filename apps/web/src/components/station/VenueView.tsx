@@ -218,6 +218,11 @@ function SettlementBox({
         {kinds.map((k) => (
           <ReadingLine key={k} kind={k} r={pick(k, metar[k], five[k])} tz={tz} />
         ))}
+        {v === "robinhood" ? (
+          <p className="text-[12.5px] text-muted-2" data-testid="robinhood-note">
+            Nearest station to Robinhood&apos;s point · not its data source
+          </p>
+        ) : null}
         <p className="text-[12.5px] text-muted-2">
           {!premium
             ? "METAR only. 5-minute peaks are Premium."

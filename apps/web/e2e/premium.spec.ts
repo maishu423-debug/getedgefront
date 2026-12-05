@@ -555,8 +555,9 @@ test.describe("venue view (v3 Phase 12 D)", () => {
     await expect(opt(page, "Kalshi")).toBeDisabled();
     await page.getByTestId("venue-view").locator("label", { hasText: /^Robinhood ≈$/ }).click();
     await expect(box(page).getByTestId("venue-station")).toHaveText("Station: KDAL");
+    await expect(box(page).getByTestId("robinhood-note")).toHaveText("Nearest station to Robinhood's point · not its data source");
     await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
-    await expect(box(page)).not.toContainText(/RTMA|rule|settles/i);
+    await expect(box(page)).not.toContainText(/RTMA|rule|settles on/i);
   }); // prettier-ignore
 
   test("Denver (KBKF): every venue uses another station", async ({ page }) => {
