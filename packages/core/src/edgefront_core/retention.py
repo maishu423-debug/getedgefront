@@ -4,6 +4,8 @@
 - nws_forecasts: latest 3 per station (already enforced by every forecast ingest; checked here)
 - model_runs / model_run_stations / model_values: latest 4 runs per model (per office for PFM)
 - hf_observations (5-minute data, v2 Phase 9): 7 days; hf_files (processed-file log): 4 days
+- forecast_dailies (v3 Phase 14): 120 days, pruned by the forecast archive job itself
+- climate_daily / climate_normals (v3 Phase 13): kept (full history; ~100-150 MB)
 - accounts (Better Auth tables, Privacy Policy §5): rate-limit rows whose last request is more than
   1 day old, and sessions that expired more than 7 days ago
 A warning is logged when the database is larger than `DB_SIZE_WARN_BYTES` (default 3 GB of the
@@ -25,9 +27,12 @@ from edgefront_core.db import session_scope
 from edgefront_core.model_catalog import MODELS
 from edgefront_core.model_store import apply_retention
 from edgefront_core.models import (
+    ClimateDaily,
+    ClimateNormal,
     CliProduct,
     DailyHighEvent,
     DsmProduct,
+    ForecastDaily,
     HfFile,
     HfObservation,
     MetarReport,
@@ -54,6 +59,7 @@ EXPIRED_SESSION_KEEP = timedelta(days=7)
 COUNTED = (
     Station, StationVenue, MetarReport, DailyHighEvent, CliProduct, DsmProduct, NwsForecast,
     ModelRun, ModelRunStation, ModelValue, SourceHealth, HfObservation, HfFile,
+    ClimateDaily, ClimateNormal, ForecastDaily,
 )  # fmt: skip
 
 

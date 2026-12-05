@@ -28,6 +28,7 @@ EXPECTED_TABLES = {
     "nearby_links",  # v3 Phase 12
     "climate_daily",  # v3 Phase 13
     "climate_normals",  # v3 Phase 13
+    "forecast_dailies",  # v3 Phase 14
 }
 
 
