@@ -17,6 +17,7 @@ from edgefront_core.dsm_ingest import (
     NwsApiDsmFetcher,
     run_dsm_ingest,
 )
+from edgefront_core.forecast_archive import run_forecast_archive
 from edgefront_core.forecast_ingest import run_forecast_ingest
 from edgefront_core.http import make_client
 from edgefront_core.metar_ingest import run_metar_ingest
@@ -101,6 +102,16 @@ def nearby_check_job(factory: sessionmaker[Session]) -> None:
             )
     except Exception:
         log.exception("nearby check failed", extra={"source": "nearby_check"})
+
+
+def forecast_archive_job(factory: sessionmaker[Session]) -> None:
+    """v3 Phase 14, every 30 min: each forecast's daily high/low, kept 120 days (stored data)."""
+    try:
+        run_forecast_archive(factory, utcnow())
+    except Exception:  # logged + recorded in source_health by run_forecast_archive
+        log.warning(
+            "forecast archive job ended with an error", extra={"source": "forecast_archive"}
+        )
 
 
 def climate_job(factory: sessionmaker[Session]) -> None:

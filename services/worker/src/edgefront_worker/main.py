@@ -20,6 +20,7 @@ from edgefront_worker.jobs import (
     WatchdogJob,
     alert_mailer,
     climate_job,
+    forecast_archive_job,
     metar_job,
     native_unit_job,
     nearby_check_job,
@@ -75,6 +76,15 @@ def build_scheduler() -> BlockingScheduler:
         args=[factory],
         id="nearby_check",
         misfire_grace_time=6 * 3600,
+    )
+    scheduler.add_job(
+        forecast_archive_job,  # stored model runs / NWS forecasts only: no upstream traffic
+        "interval",
+        minutes=30,
+        args=[factory],
+        id="forecast_archive",
+        next_run_time=utcnow() + timedelta(minutes=2),
+        misfire_grace_time=600,
     )
     if not settings.worker_upstream_enabled:
         log.warning("upstream jobs disabled (WORKER_UPSTREAM_ENABLED=false): heartbeat only")

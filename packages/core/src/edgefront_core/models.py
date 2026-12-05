@@ -519,3 +519,28 @@ class ClimateNormal(Base):
     precip_in: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
     source_sid: Mapped[str] = mapped_column(String(12))
     updated_at: Mapped[datetime] = _ts(nullable=False)
+
+
+class ForecastDaily(Base):
+    """v3 Phase 14: each forecast's daily high/low per station and climate day, kept 120 days, for
+    model accuracy and the NWS forecast evolution. Models: the highest/lowest value of the run's
+    temperature series within the climate day, written only when the run covers the whole day.
+    NWS: the daytime period's high for that date, the night period's low for the morning it ends."""
+
+    __tablename__ = "forecast_dailies"
+    __table_args__ = (
+        Index("ix_forecast_dailies_target", "station_id", "target_date"),
+        CheckConstraint("kind IN ('high', 'low')", name="ck_forecast_dailies_kind"),
+    )
+
+    station_id: Mapped[str] = mapped_column(
+        String(8), ForeignKey("stations.id", ondelete="CASCADE"), primary_key=True
+    )
+    source: Mapped[str] = mapped_column(String(8), primary_key=True)  # nbm, gfs, ..., nws
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    target_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(4), primary_key=True)
+    value_f: Mapped[float] = mapped_column(Float)
+    steps: Mapped[int] = mapped_column(Integer)  # time steps used (1 for NWS)
+    lead_days: Mapped[int] = mapped_column(Integer)  # target day minus the issue day (LST)
+    created_at: Mapped[datetime] = _ts(nullable=False)

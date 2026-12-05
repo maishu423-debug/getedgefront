@@ -50,6 +50,7 @@ def test_scheduler_has_all_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
             "nearby_check",
             "venue_check",
             "climate",
+            "forecast_archive",
         }
     finally:
         settings.get_settings.cache_clear()
@@ -89,7 +90,13 @@ def test_ci_mode_schedules_no_upstream_jobs(monkeypatch: pytest.MonkeyPatch) -> 
     db.get_engine.cache_clear()
     try:
         ids = {j.id for j in build_scheduler().get_jobs()}
-        assert ids == {"heartbeat", "retention", "native_unit_check", "nearby_check"}  # no upstream
+        assert ids == {  # no upstream: only jobs that read stored data
+            "heartbeat",
+            "retention",
+            "native_unit_check",
+            "nearby_check",
+            "forecast_archive",
+        }
     finally:
         settings.get_settings.cache_clear()
         db.get_engine.cache_clear()
