@@ -125,7 +125,12 @@ def _glance_out(g: cc.Glance) -> s.GlanceOut:
     )
 
 
-def _hist_out(h: cc.Histogram) -> s.HistogramOut:
+def _hist_out(
+    h: cc.Histogram,
+    hsf: int | None,
+    nhi: int | None,
+    basis: Literal["high_so_far", "normal_high"] | None,
+) -> s.HistogramOut:
     return s.HistogramOut(
         first_year=h.first_year,
         last_year=h.last_year,
@@ -134,6 +139,9 @@ def _hist_out(h: cc.Histogram) -> s.HistogramOut:
         days=h.days,
         bins=h.bins,
         threshold_f=h.threshold_f,
+        threshold_basis=basis,
+        high_so_far_f=hsf,
+        normal_high_f=nhi,
         at_or_above=h.at_or_above,
         most_common=h.most_common,
     )
@@ -149,6 +157,19 @@ def climate_charts(
     w = cc.warmest(hist, today)
     months = cc.month_by_month(hist, normals, start, today, today)
     cal = cc.calendar(hist, normals, today)
+    hsf = services.high_so_far_f(session, st, now)
+    cli_hi, _ = cli_normals(session, st, today)
+    nhi = (
+        cli_hi
+        if cli_hi is not None
+        else normals.get((today.month, today.day), cc.Normal(None, None)).hi
+    )
+    basis: Literal["high_so_far", "normal_high"] | None = None
+    thr: int | None = None
+    if hsf is not None and (nhi is None or hsf >= nhi):
+        thr, basis = hsf, "high_so_far"
+    elif nhi is not None:
+        thr, basis = nhi, "normal_high"
     return s.ClimateChartsResponse(
         generated_at=now,
         station_id=st.id,
@@ -160,7 +181,7 @@ def climate_charts(
         threaded=bool(st.climate_source and st.climate_source.endswith("thr")),
         since=hist[0].d if hist else None,
         glance=_glance_out(cc.glance(hist, normals, start, today)),
-        how_often=_hist_out(cc.how_often(hist, today, services.high_so_far_f(session, st, now))),
+        how_often=_hist_out(cc.how_often(hist, today, thr), hsf, nhi, basis),
         warmest=s.WarmestOut(
             month=w.month, since=w.since, top=w.top, so_far_days=w.so_far_days,
             so_far_avg=w.so_far_avg, so_far_rank=w.so_far_rank,

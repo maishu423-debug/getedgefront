@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cellColors, diffColor } from "./ClimateCharts";
+import { atOrAbove, cellColors, diffColor } from "./ClimateCharts";
 
 function lum(c: string): number {
   const ch = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
@@ -28,5 +28,20 @@ describe("calendar colours (v3 Phase 13)", () => {
       const { bg, fg } = cellColors(d);
       expect(ratio(bg, fg), `diff ${d}: ${bg} on ${fg}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+describe("how often: threshold count (v3 Phase 13)", () => {
+  const bins: [number, number][] = [
+    [60, 5],
+    [62, 3],
+    [64, 9],
+    [66, 0],
+    [68, 1],
+  ];
+  it("counts the days in ranges at or above the threshold", () => {
+    expect(atOrAbove(bins, 64)).toBe(10);
+    expect(atOrAbove(bins, 60)).toBe(18);
+    expect(atOrAbove(bins, 70)).toBe(0);
   });
 });

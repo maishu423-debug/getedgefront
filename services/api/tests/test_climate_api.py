@@ -153,6 +153,14 @@ def test_climate_charts_are_internal_only(loaded: Engine) -> None:
     assert b["glance"]["records_hi"] == []
     assert b["how_often"]["days"] == 3  # 1998, 2017, 2025 are in 1991..2025; 1882 is not
     assert (b["how_often"]["bins"][0], b["how_often"]["bins"][-1]) == ([52, 1], [74, 2])
+    ho = b["how_often"]
+    # no METAR today in this fixture: the default threshold is the normal high (60), its range start
+    assert (ho["threshold_f"], ho["threshold_basis"], ho["high_so_far_f"], ho["normal_high_f"]) == (
+        60,
+        "normal_high",
+        None,
+        60,
+    )
     assert b["warmest"]["month"] == 12
     assert len(b["calendar"]) == 30  # November
     r12 = c.get(url + "?range=12m", headers={"X-Internal-Token": TOKEN}).json()
