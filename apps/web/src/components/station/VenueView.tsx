@@ -10,12 +10,9 @@ import { fmtFExact, type TempValue } from "@/lib/temp";
 import { formatLocalTime } from "@/lib/time";
 import type { CurrentResponse, HighSoFar, LowSoFar, Venue } from "@/lib/types";
 import {
-  CHECKED,
   cityVenues,
   type CityVenues,
   type Kind,
-  ruleText,
-  VENUE_INFO,
   VENUE_LABEL,
   VENUE_ORDER,
   venueStation,
@@ -66,9 +63,9 @@ function pick(kind: Kind, a: Reading | null, b: Reading | null): Reading | null 
 }
 
 /**
- * Venue view (v3 Phase 12 D): "Show numbers as [venue]" and the settlement box for the chosen
- * venue: which source it settles on, its rule, and our reading so far where we have the data the
- * rule uses. Wording rules: "settles on", "rule", "our reading"; never a predicted settlement value.
+ * Venue view (v3 Phase 12 D): "Show numbers as [venue]" and, for the chosen venue, the station it
+ * uses and our reading so far. No venue rules on the site (owner, 2026-12-05); never a predicted
+ * settlement value.
  * Free viewers get METAR values only (in the server HTML); 5-minute peaks load for Premium only.
  */
 export function VenueView({
@@ -92,10 +89,9 @@ export function VenueView({
 
   const { premium } = usePremiumTier();
   const inFeed = inFiveMinuteFeed(stationId);
-  const numbers = chosen === "kalshi" || chosen === "polymarket_us";
   const hf = usePremiumData<HfCurrentResponse>(
     `/api/premium/stations/${stationId}/hf-current`,
-    premium && inFeed && numbers,
+    premium && inFeed && !!chosen,
   );
   const name = useId();
 
@@ -109,7 +105,7 @@ export function VenueView({
     >
       <div className="flex flex-col gap-3 border-b border-border px-5 py-4">
         <h2 id="h-venue" className="font-display text-xl font-semibold">
-          Settlement rules for {city}
+          Station and reading by venue
         </h2>
         <fieldset className="flex flex-wrap items-center gap-2">
           <legend className="float-left mr-1 text-[13px] font-medium text-muted">
@@ -118,11 +114,7 @@ export function VenueView({
           {options.map((v) => {
             const other = venueStation(c, v);
             const on = other === stationId;
-            const tip = on
-              ? undefined
-              : v === "robinhood"
-                ? `Robinhood's ${city} point is nearest to ${other}`
-                : `${VENUE_INFO[v].name} settles on ${other} in ${city}`;
+            const tip = on ? undefined : `${VENUE_LABEL[v]} uses ${other} in ${city}`;
             return (
               <span key={v} className="inline-flex items-center gap-1">
                 <label
@@ -148,12 +140,7 @@ export function VenueView({
                     className="sr-only"
                   />
                   {VENUE_LABEL[v]}
-                  {!on ? (
-                    <span className="sr-only">
-                      {" "}
-                      (uses {other}: {tip})
-                    </span>
-                  ) : null}
+                  {!on ? <span className="sr-only"> (uses {other})</span> : null}
                 </label>
                 {!on && other ? (
                   <Link
@@ -183,27 +170,13 @@ export function VenueView({
           />
         ) : (
           <p className="text-[13.5px] text-text-2">
-            No venue we track settles on {stationId}. The stations each venue uses in {city} are
-            linked above.
+            None of the venues we list uses {stationId}. The stations they use in {city} are linked
+            above.
           </p>
         )}
-        <p className="mt-3 text-[12px] text-muted-2">
-          Rules checked {fmtDate(CHECKED)}. Venue names identify which markets use a station;
-          EdgeFront is not affiliated with any venue.
-        </p>
       </div>
     </section>
   );
-}
-
-function fmtDate(iso: string): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y!, m! - 1, d!)).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 function SettlementBox({
@@ -225,56 +198,7 @@ function SettlementBox({
   inFeed: boolean;
   hf: HfCurrentResponse | null;
 }) {
-  const info = VENUE_INFO[v];
-  const rulesLink = (
-    <a
-      href={info.rules_url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-[13px] text-brand underline"
-    >
-      {info.name} rules ↗
-    </a>
-  );
-  const head = (
-    <p className="text-[15px] font-semibold">
-      {info.name} settles on {info.source}
-    </p>
-  );
-
-  if (v === "robinhood" && c.robinhood) {
-    const rh = c.robinhood;
-    return (
-      <div className="flex flex-col gap-2">
-        {head}
-        <p className="text-[13.5px] text-text-2" data-testid="venue-rule">
-          {ruleText(c, v)}
-        </p>
-        <p className="text-[13.5px] text-text-2">
-          Nearest station to Robinhood&apos;s {c.city} point: <strong>{rh.nearest}</strong>,{" "}
-          {rh.nearest_km.toFixed(1)} km away (not Robinhood&apos;s source).
-        </p>
-        {rulesLink}
-      </div>
-    );
-  }
-
-  if (v === "polymarket") {
-    return (
-      <div className="flex flex-col gap-2">
-        {head}
-        <p className="text-[13.5px] text-text-2" data-testid="venue-rule">
-          {ruleText(c, v)}
-        </p>
-        <p className="text-[13.5px] text-text-2">
-          Station: <strong>{stationId}</strong>. No number shown until the rule is confirmed.
-        </p>
-        {rulesLink}
-      </div>
-    );
-  }
-
-  const kinds: Kind[] = (v === "kalshi" ? c.kalshi?.kinds : c.polymarket_us?.kinds) ?? ["high"];
+  const kinds: Kind[] = c[v]?.kinds ?? ["high"];
   const fresh = hf?.metar;
   const metar = {
     high: fromMetar(fresh ? fresh.high_so_far : initial?.high_so_far),
@@ -286,11 +210,10 @@ function SettlementBox({
   };
   return (
     <div className="flex flex-col gap-2">
-      {head}
-      <p className="text-[13.5px] text-text-2" data-testid="venue-rule">
-        Rule: {ruleText(c, v)}
+      <p className="text-[15px] font-semibold" data-testid="venue-station">
+        Station: <span className="font-mono">{stationId}</span>
       </p>
-      <div className="mt-1 flex flex-col gap-1.5" data-testid="our-reading">
+      <div className="flex flex-col gap-1.5" data-testid="our-reading">
         <span className="text-[13px] font-semibold text-muted">Our reading so far today</span>
         {kinds.map((k) => (
           <ReadingLine key={k} kind={k} r={pick(k, metar[k], five[k])} tz={tz} />
@@ -300,11 +223,9 @@ function SettlementBox({
             ? "METAR only. 5-minute peaks are Premium."
             : !inFeed
               ? NOT_IN_FEED_NOTE
-              : "Highest/lowest of the METAR and 5-minute readings."}{" "}
-          Our reading is not the settlement value: {info.name} settles on {info.source}.
+              : "Highest/lowest of the METAR and 5-minute readings."}
         </p>
       </div>
-      {rulesLink}
     </div>
   );
 }

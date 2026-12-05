@@ -524,46 +524,45 @@ test.describe("venue view (v3 Phase 12 D)", () => {
     const view = page.getByTestId("venue-view");
     await view.scrollIntoViewIfNeeded();
     await expect(opt(page, "Kalshi")).toBeChecked();
-    await expect(box(page)).toContainText("Kalshi settles on The Weather Company (NWS climate report location)");
-    await expect(box(page).getByTestId("venue-rule")).toContainText("Central Park (CLINYC)");
+    await expect(box(page).getByTestId("venue-station")).toHaveText("Station: KNYC");
     await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
     await expect(box(page)).toContainText("METAR only. 5-minute peaks are Premium.");
     await expect(opt(page, "Polymarket (intl)")).toBeDisabled();
     await expect(view.getByRole("link", { name: "Polymarket (intl): go to KLGA" })).toHaveAttribute("href", "/station/KLGA");
     await page.getByTestId("venue-view").locator("label", { hasText: /^Polymarket US$/ }).click();
-    await expect(box(page)).toContainText("Polymarket US settles on NWS Daily Climate Report (CLI)");
+    await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
     await page.reload();
     await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
     await expect(opt(page, "Polymarket US")).toBeChecked();
-    await expect(page.locator("body")).not.toContainText(/will settle at/i);
+    await expect(page.locator("body")).not.toContainText(/will settle at|settles on|rules ↗/i);
     await axe(page, "venue view");
   }); // prettier-ignore
 
-  test("Chicago (KORD): Polymarket (intl) shows station and source, no number", async ({ page }) => {
+  test("Chicago (KORD): Polymarket (intl) shows the station and our reading, no rule", async ({ page }) => {
     await page.goto("/station/KORD");
     await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
     await expect(opt(page, "Kalshi")).toBeDisabled();
     await expect(page.getByTestId("venue-view").getByRole("link", { name: "Kalshi: go to KMDW" })).toBeVisible();
     await expect(opt(page, "Polymarket (intl)")).toBeChecked();
-    await expect(box(page)).toContainText("Aviation Weather Center METAR");
-    await expect(box(page)).toContainText("No number shown until the rule is confirmed.");
-    await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
+    await expect(box(page).getByTestId("venue-station")).toHaveText("Station: KORD");
+    await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
+    await expect(box(page)).not.toContainText(/rule|settles/i);
   }); // prettier-ignore
 
-  test("Dallas: Robinhood on KDAL is the RTMA statement plus our nearest station, no number", async ({ page }) => {
+  test("Dallas: Robinhood ≈ on KDAL shows the station and our reading, no rule", async ({ page }) => {
     await page.goto("/station/KDAL");
     await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
     await expect(opt(page, "Kalshi")).toBeDisabled();
     await page.getByTestId("venue-view").locator("label", { hasText: /^Robinhood ≈$/ }).click();
-    await expect(box(page)).toContainText(/Robinhood settles on NOAA RTMA at 32\.7795, -96\.8031 \(Dallas\); we don't have that data yet\./);
-    await expect(box(page)).toContainText(/Nearest station to Robinhood's Dallas point: KDAL, \d+\.\d km away \(not Robinhood's source\)/);
-    await expect(box(page).getByTestId("our-reading")).toHaveCount(0);
+    await expect(box(page).getByTestId("venue-station")).toHaveText("Station: KDAL");
+    await expect(box(page).getByTestId("our-reading")).toContainText("Our reading so far today");
+    await expect(box(page)).not.toContainText(/RTMA|rule|settles/i);
   }); // prettier-ignore
 
   test("Denver (KBKF): every venue uses another station", async ({ page }) => {
     await page.goto("/station/KBKF");
     await page.getByTestId("venue-view").scrollIntoViewIfNeeded();
-    await expect(box(page)).toContainText("No venue we track settles on KBKF");
+    await expect(box(page)).toContainText("None of the venues we list uses KBKF");
     await expect(opt(page, "Kalshi")).toBeDisabled();
   }); // prettier-ignore
 
