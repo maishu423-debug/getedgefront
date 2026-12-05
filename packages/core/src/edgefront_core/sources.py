@@ -51,5 +51,9 @@ def known_sources(settings: Settings) -> list[SourceInfo]:
                    settings.model_poll_seconds)
         for m in MODELS
     ] + [
+        SourceInfo(  # v3 Phase 13: daily; unhealthy after 3 missed days
+            "climate", "Climate history, records and normals",
+            "NOAA Regional Climate Centers · RCC-ACIS", 86_400,
+        ),
         SourceInfo("worker", "Ingest worker", "EdgeFront", settings.heartbeat_seconds),
     ]  # fmt: skip

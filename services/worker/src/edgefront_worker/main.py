@@ -19,6 +19,7 @@ from edgefront_worker.jobs import (
     ProductJobs,
     WatchdogJob,
     alert_mailer,
+    climate_job,
     metar_job,
     native_unit_job,
     nearby_check_job,
@@ -87,6 +88,15 @@ def build_scheduler() -> BlockingScheduler:
         id="metar",
         next_run_time=utcnow(),  # first run backfills 36 h
         misfire_grace_time=120,
+    )
+    scheduler.add_job(
+        climate_job,  # RCC-ACIS: yesterday's final values are in by late morning UTC
+        "cron",
+        hour=11,
+        minute=0,
+        args=[factory],
+        id="climate",
+        misfire_grace_time=6 * 3600,
     )
     scheduler.add_job(
         venue_check_job,  # polymarket.com resolution-source stations vs our mapping

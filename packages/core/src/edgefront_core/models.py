@@ -87,6 +87,9 @@ class Station(Base):
     dsm_location: Mapped[str | None] = mapped_column(String(8))
     pfm_point: Mapped[str | None] = mapped_column(String(120))  # PFM point name line
     cli_location: Mapped[str | None] = mapped_column(String(8))  # CLI<LOC> product location
+    # v3 Phase 13: RCC-ACIS id for history, records and normals: the NWS threaded record
+    # ("NYCthr", matches the CLI) where one exists, else the station itself.
+    climate_source: Mapped[str | None] = mapped_column(String(12))
     dsm_source: Mapped[str | None] = mapped_column(String(8))  # nws_api | iem | None
     aliases: Mapped[Any | None] = mapped_column(JsonType)  # list[str] search terms
     # "F" (ASOS, whole °F; METAR tenths °C are conversions) or "C" (KBKF). v2 Phase 9, Q36.
@@ -478,3 +481,41 @@ class HfFile(Base):
     processed_at: Mapped[datetime] = _ts(nullable=False)
     records: Mapped[int] = mapped_column(Integer)  # all stations in the file
     our_rows: Mapped[int] = mapped_column(Integer)  # registry stations
+
+
+class ClimateDaily(Base):
+    """v3 Phase 13: daily history from RCC-ACIS (the station's `climate_source`), since its
+    record began. Missing days are absent or NULL; a trace of precipitation/snow is 0 with the
+    trace flag set; multi-day accumulations ("A") are NULL (not a daily value)."""
+
+    __tablename__ = "climate_daily"
+
+    station_id: Mapped[str] = mapped_column(
+        String(8), ForeignKey("stations.id", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    max_f: Mapped[int | None] = mapped_column(Integer)
+    min_f: Mapped[int | None] = mapped_column(Integer)
+    precip_in: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    precip_trace: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    snow_in: Mapped[Decimal | None] = mapped_column(Numeric(6, 1))
+    snow_trace: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    source_sid: Mapped[str] = mapped_column(String(12))
+    updated_at: Mapped[datetime] = _ts(nullable=False)
+
+
+class ClimateNormal(Base):
+    """v3 Phase 13: NCEI 1991-2020 daily normals via RCC-ACIS, per calendar day."""
+
+    __tablename__ = "climate_normals"
+
+    station_id: Mapped[str] = mapped_column(
+        String(8), ForeignKey("stations.id", ondelete="CASCADE"), primary_key=True
+    )
+    month: Mapped[int] = mapped_column(Integer, primary_key=True)
+    day: Mapped[int] = mapped_column(Integer, primary_key=True)
+    max_f: Mapped[int | None] = mapped_column(Integer)
+    min_f: Mapped[int | None] = mapped_column(Integer)
+    precip_in: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    source_sid: Mapped[str] = mapped_column(String(12))
+    updated_at: Mapped[datetime] = _ts(nullable=False)

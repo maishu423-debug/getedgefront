@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from edgefront_core.alert_email import AlertMailer, mailer_from_env
 from edgefront_core.cli_ingest import run_cli_ingest
+from edgefront_core.climate_ingest import run_climate_ingest
 from edgefront_core.db import session_scope
 from edgefront_core.dsm_ingest import (
     DsmFetcher,
@@ -100,6 +101,15 @@ def nearby_check_job(factory: sessionmaker[Session]) -> None:
             )
     except Exception:
         log.exception("nearby check failed", extra={"source": "nearby_check"})
+
+
+def climate_job(factory: sessionmaker[Session]) -> None:
+    """v3 Phase 13, daily: RCC-ACIS history (first run backfills each station), normals."""
+    try:
+        with make_client(timeout=120) as client:
+            run_climate_ingest(factory, client, utcnow())
+    except Exception:
+        log.exception("climate job failed", extra={"source": "climate"})
 
 
 def venue_check_job(factory: sessionmaker[Session]) -> None:

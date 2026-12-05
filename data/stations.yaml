@@ -8,6 +8,8 @@
 #   nws_api = api.weather.gov (KNYC, KMSP, KSAT); iem = Iowa Environmental Mesonet AFOS archive
 #   (the other 24, issued as CDUS27 by ARTCCs). null = no DSM issued (KBKF). Evidence:
 #   docs/coverage/2026-11-24_dsm_cli.md
+# - climate_source: RCC-ACIS id for records/normals/history (v3 Phase 13): the NWS threaded
+#   record (XXXthr, matches the CLI) where one exists, else the station itself.
 # - cli_location: the CLI<LOC> Daily Climate Report location on api.weather.gov; null = no
 #   current CLI (KDAL, KBKF).
 # - pfm_point: the point-name line of the office's PFM block (office = nws_office) whose
@@ -35,6 +37,7 @@
   dsm_location: NYC
   dsm_source: nws_api
   cli_location: NYC
+  climate_source: NYCthr
   pfm_point: "Central Park-New York NY"
   five_minute_feed: false
   venues:
@@ -53,6 +56,7 @@
   dsm_location: LGA
   dsm_source: iem
   cli_location: LGA
+  climate_source: LGAthr
   pfm_point: "LaGuardia Airport-Queens NY"
   venues:
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -67,6 +71,7 @@
   dsm_location: BOS
   dsm_source: iem
   cli_location: BOS
+  climate_source: BOSthr
   pfm_point: "Boston-Suffolk MA"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -82,6 +87,7 @@
   dsm_location: PHL
   dsm_source: iem
   cli_location: PHL
+  climate_source: PHLthr
   pfm_point: "Philadelphia-Philadelphia PA"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -98,6 +104,7 @@
   dsm_location: DCA
   dsm_source: iem
   cli_location: DCA
+  climate_source: DCAthr
   pfm_point: "Reagan National Airport-Arlington VA"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -113,6 +120,7 @@
   dsm_location: ATL
   dsm_source: iem
   cli_location: ATL
+  climate_source: ATLthr
   pfm_point: "Atlanta-Fulton GA"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -129,6 +137,7 @@
   dsm_location: CLT
   dsm_source: iem
   cli_location: CLT
+  climate_source: CLTthr
   pfm_point: "Charlotte-Douglas International Airport-Mecklenburg NC"
   venues:
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -142,6 +151,7 @@
   dsm_location: MIA
   dsm_source: iem
   cli_location: MIA
+  climate_source: MIAthr
   pfm_point: null
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -160,6 +170,7 @@
   dsm_location: JAX
   dsm_source: iem
   cli_location: JAX
+  climate_source: JAXthr
   pfm_point: "Jacksonville-Duval FL"
   venues:
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -173,6 +184,7 @@
   dsm_location: DTW
   dsm_source: iem
   cli_location: DTW
+  climate_source: DTWthr
   pfm_point: "Romulus-Wayne MI"
   venues:
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -186,6 +198,7 @@
   dsm_location: MDW
   dsm_source: iem
   cli_location: MDW
+  climate_source: KMDW
   pfm_point: "Chicago Midway Airport-Cook IL"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -203,6 +216,7 @@
   dsm_location: ORD
   dsm_source: iem
   cli_location: ORD
+  climate_source: ORDthr
   pfm_point: "Chicago O'Hare International Airport-Cook IL"
   venues:
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -216,6 +230,7 @@
   dsm_location: MSP
   dsm_source: nws_api
   cli_location: MSP
+  climate_source: MSPthr
   pfm_point: "Minneapolis-Hennepin MN"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -231,6 +246,7 @@
   dsm_location: BNA
   dsm_source: iem
   cli_location: BNA
+  climate_source: BNAthr
   pfm_point: "Nashville-Davidson TN"
   venues:
     - {venue: robinhood, kind: high, market: null, settlement_source: "NOAA Real-Time Mesoscale Analysis (RTMA)", rules_url: "https://robinhood.com/us/en/prediction-markets/climate/", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -244,6 +260,7 @@
   dsm_location: OKC
   dsm_source: iem
   cli_location: OKC
+  climate_source: OKCthr
   pfm_point: "Oklahoma City-Oklahoma OK"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -259,6 +276,7 @@
   dsm_location: DFW
   dsm_source: iem
   cli_location: DFW
+  climate_source: DFWthr
   pfm_point: "DFW Airport-Dallas TX"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -273,6 +291,7 @@
   dsm_location: DAL
   dsm_source: iem
   cli_location: null
+  climate_source: DALthr
   pfm_point: "Dallas Love Field-Dallas TX"
   venues:
     - {venue: polymarket, kind: high, market: null, settlement_source: "Aviation Weather Center METAR", rules_url: "https://polymarket.com/weather", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -287,6 +306,7 @@
   dsm_location: AUS
   dsm_source: iem
   cli_location: AUS
+  climate_source: AUSthr
   pfm_point: "Austin Bergstrom-Travis TX"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -304,6 +324,7 @@
   dsm_location: SAT
   dsm_source: nws_api
   cli_location: SAT
+  climate_source: SATthr
   pfm_point: "San Antonio Intl-Bexar-BEXAR TX"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -319,6 +340,7 @@
   dsm_location: HOU
   dsm_source: iem
   cli_location: HOU
+  climate_source: KHOU
   pfm_point: null
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -336,6 +358,7 @@
   dsm_location: SDF
   dsm_source: iem
   cli_location: SDF
+  climate_source: SDFthr
   pfm_point: "LOUISVILLE-JEFFERSON KY"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -350,6 +373,7 @@
   dsm_location: DEN
   dsm_source: iem
   cli_location: DEN
+  climate_source: DENthr
   pfm_point: "Denver Int'l Airport-Denver CO"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -366,6 +390,7 @@
   dsm_location: null
   dsm_source: null
   cli_location: null
+  climate_source: KBKF
   pfm_point: "Buckley AFB-Arapahoe CO"
   native_temp_unit: C
   five_minute_feed: false
@@ -381,6 +406,7 @@
   dsm_location: PHX
   dsm_source: iem
   cli_location: PHX
+  climate_source: PHXthr
   pfm_point: "Phoenix-Maricopa AZ"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -396,6 +422,7 @@
   dsm_location: LAX
   dsm_source: iem
   cli_location: LAX
+  climate_source: LAXthr
   pfm_point: "Los Angeles Airport CA"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -414,6 +441,7 @@
   dsm_location: SFO
   dsm_source: iem
   cli_location: SFO
+  climate_source: SFOthr
   pfm_point: "San Francisco Airport-San Mateo CA"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -431,6 +459,7 @@
   dsm_location: SEA
   dsm_source: iem
   cli_location: SEA
+  climate_source: SEAthr
   pfm_point: "Seattle-King WA"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}
@@ -448,6 +477,7 @@
   dsm_location: LAS
   dsm_source: iem
   cli_location: LAS
+  climate_source: LASthr
   pfm_point: "Las Vegas-Clark NV"
   venues:
     - {venue: kalshi, kind: high, market: null, settlement_source: "The Weather Company (NWS climate report location)", rules_url: "https://help.kalshi.com/markets/popular-markets/weather-markets", verified: true, verified_at: 2026-12-04T00:00:00Z}

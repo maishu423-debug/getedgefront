@@ -49,6 +49,7 @@ def test_scheduler_has_all_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
             "native_unit_check",
             "nearby_check",
             "venue_check",
+            "climate",
         }
     finally:
         settings.get_settings.cache_clear()
