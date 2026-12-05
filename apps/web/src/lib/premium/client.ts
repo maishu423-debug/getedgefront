@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { useBilling } from "@/lib/billing/client";
 
-import { basePollMs, nextDelay } from "./poll";
+import { basePollMs, nextDelay, POLL_MS } from "./poll";
 
 /**
  * Premium data in the browser (v2 Phase 10 B1/B7). Only components that already know the viewer
@@ -33,6 +33,8 @@ type Entry = {
   timer: ReturnType<typeof setTimeout> | null;
   failures: number;
   inFlight: boolean;
+  /** this URL's refresh interval when slower than the default (e.g. daily climate data) */
+  pollMs: number | null;
 };
 
 const entries = new Map<string, Entry>();
@@ -47,7 +49,14 @@ let visibilityHooked = false;
 function entry(url: string): Entry {
   let e = entries.get(url);
   if (!e) {
-    e = { state: INITIAL, subs: new Set(), timer: null, failures: 0, inFlight: false };
+    e = {
+      state: INITIAL,
+      subs: new Set(),
+      timer: null,
+      failures: 0,
+      inFlight: false,
+      pollMs: null,
+    };
     entries.set(url, e);
   }
   return e;
@@ -64,7 +73,8 @@ function schedule(url: string, e: Entry) {
   if (e.timer) clearTimeout(e.timer);
   e.timer = null;
   if (!e.subs.size || !visible() || e.state.status === "forbidden") return;
-  const base = basePollMs(() => window.localStorage.getItem("ef:poll-ms"));
+  const test = basePollMs(() => window.localStorage.getItem("ef:poll-ms")); // tests may shorten it
+  const base = test !== POLL_MS ? test : (e.pollMs ?? POLL_MS);
   e.timer = setTimeout(() => void load(url), nextDelay(e.failures, Math.random(), base));
 }
 
@@ -107,8 +117,9 @@ function hookVisibility() {
   });
 }
 
-function subscribe(url: string, cb: () => void): () => void {
+function subscribe(url: string, cb: () => void, pollMs: number | null): () => void {
   const e = entry(url);
+  e.pollMs = pollMs;
   e.subs.add(cb);
   hookVisibility();
   if (e.subs.size === 1) {
@@ -127,10 +138,14 @@ function subscribe(url: string, cb: () => void): () => void {
 const noop = () => () => {};
 const OFF: PremiumState<never> = { data: null, status: "loading", failed: false, updatedAt: null };
 
-/** Subscribes to `url` when `enabled`; returns the shared state. */
-export function usePremiumData<T>(url: string, enabled: boolean): PremiumState<T> {
+/** Subscribes to `url` when `enabled`; returns the shared state. `pollMs`: a slower refresh. */
+export function usePremiumData<T>(
+  url: string,
+  enabled: boolean,
+  pollMs: number | null = null,
+): PremiumState<T> {
   const state = useSyncExternalStore(
-    enabled ? (cb) => subscribe(url, cb) : noop,
+    enabled ? (cb) => subscribe(url, cb, pollMs) : noop,
     () => (enabled ? (entry(url).state as PremiumState<T>) : OFF),
     () => OFF,
   );

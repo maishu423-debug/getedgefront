@@ -801,4 +801,82 @@ class ClimateTodayResponse(BaseModel):
     normal_low_source: Literal["cli", "acis"] | None
     record_high: ClimateRecordOut | None
     record_low: ClimateRecordOut | None
+    # free card on the Climate page: this year so far, average high minus normal high
+    ytd_departure_hi: float | None
+    ytd_days: int
     releases: list[ReleaseRowOut]
+
+
+class GlanceDayOut(BaseModel):
+    date: date
+    hi: int | None
+    lo: int | None
+    normal_hi: int | None
+    normal_lo: int | None
+    record_hi: int | None  # the record before that day's year
+    record_lo: int | None
+
+
+class GlanceOut(BaseModel):
+    days: list[GlanceDayOut]
+    mean_departure_hi: float | None
+    warmer_both: int
+    colder_both: int
+    records_hi: list[date]
+    records_lo: list[date]
+
+
+class HistogramOut(BaseModel):
+    first_year: int
+    last_year: int
+    window_start: str  # "MM-DD"
+    window_end: str
+    days: int
+    bins: list[tuple[int, int]]  # (range start °F, count): the range is start..start+1
+    threshold_f: int | None  # today's high so far, as its range start
+    at_or_above: int
+    most_common: int | None
+
+
+class WarmestOut(BaseModel):
+    month: int
+    since: int | None
+    top: list[tuple[int, float]]
+    so_far_days: int
+    so_far_avg: float | None
+    so_far_rank: int | None
+
+
+class MonthRowOut(BaseModel):
+    year: int
+    month: int
+    normal_avg_hi: float | None
+    avg_hi: float | None
+    days: int
+    partial: bool
+
+
+class CalendarDayOut(BaseModel):
+    date: date
+    hi: int | None
+    normal_hi: int | None
+    diff: int | None
+
+
+class ClimateChartsResponse(BaseModel):
+    """v3 Phase 13 (Premium): the Climate page charts for one station."""
+
+    generated_at: datetime
+    station_id: str
+    range: Literal["year", "12m"]
+    start: date
+    end: date  # today (local standard time); today's own value is not in the history yet
+    latest_day: date | None  # newest day in the stored history
+    source_sid: str | None
+    threaded: bool
+    since: date | None
+    glance: GlanceOut
+    how_often: HistogramOut
+    warmest: WarmestOut
+    months: list[MonthRowOut]
+    calendar: list[CalendarDayOut]

@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from edgefront_api import schemas as s
+from edgefront_api import services
+from edgefront_core import climate_charts as cc
 from edgefront_core.climate import climate_date
 from edgefront_core.climate_stats import Record, day_climate
-from edgefront_core.models import CliProduct, Station
+from edgefront_core.models import ClimateDaily, CliProduct, Station
 from edgefront_core.release_schedule import release_schedule
 
 
@@ -44,6 +46,27 @@ def _pick(cli: int | None, acis: int | None) -> tuple[int | None, Literal["cli",
     return (acis, "acis") if acis is not None else (None, None)
 
 
+def _ytd(session: Session, st: Station, today: date) -> cc.Glance:
+    """This calendar year so far (history only: today is not in it yet)."""
+    start = today.replace(month=1, day=1)
+    rows = [
+        cc.Day(d, hi, lo)
+        for d, hi, lo in session.execute(
+            select(ClimateDaily.date, ClimateDaily.max_f, ClimateDaily.min_f).where(
+                ClimateDaily.station_id == st.id,
+                ClimateDaily.date >= start,
+                ClimateDaily.date < today,
+            )
+        )
+    ]
+    normals = cc.load_normals(session, st.id)
+    return (
+        cc.glance(rows, normals, start, today - timedelta(days=1))
+        if today > start
+        else cc.glance([], normals, start, start)
+    )
+
+
 def climate_today(session: Session, st: Station, now: datetime) -> s.ClimateTodayResponse:
     today = climate_date(now, st.tz, "LST")
     c = day_climate(session, st, today.month, today.day, before=today)
@@ -61,6 +84,7 @@ def climate_today(session: Session, st: Station, now: datetime) -> s.ClimateToda
         )
         for r in release_schedule(session, st, now)
     ]
+    ytd = _ytd(session, st, today)
     cli_hi, cli_lo = cli_normals(session, st, today)
     n_hi, src_hi = _pick(cli_hi, c.normal_high_f if c else None)
     n_lo, src_lo = _pick(cli_lo, c.normal_low_f if c else None)
@@ -77,5 +101,78 @@ def climate_today(session: Session, st: Station, now: datetime) -> s.ClimateToda
         normal_low_source=src_lo,
         record_high=_rec(c.record_high) if c else None,
         record_low=_rec(c.record_low) if c else None,
+        ytd_departure_hi=ytd.mean_departure_hi,
+        ytd_days=sum(1 for d in ytd.days if d.hi is not None and d.normal_hi is not None),
         releases=releases,
     )
+
+
+def _glance_out(g: cc.Glance) -> s.GlanceOut:
+    days = [
+        s.GlanceDayOut(
+            date=x.d, hi=x.hi, lo=x.lo, normal_hi=x.normal_hi, normal_lo=x.normal_lo,
+            record_hi=x.record_hi, record_lo=x.record_lo,
+        )
+        for x in g.days
+    ]  # fmt: skip
+    return s.GlanceOut(
+        days=days,
+        mean_departure_hi=g.mean_departure_hi,
+        warmer_both=g.warmer_both,
+        colder_both=g.colder_both,
+        records_hi=g.records_hi,
+        records_lo=g.records_lo,
+    )
+
+
+def _hist_out(h: cc.Histogram) -> s.HistogramOut:
+    return s.HistogramOut(
+        first_year=h.first_year,
+        last_year=h.last_year,
+        window_start=f"{h.window_start[0]:02d}-{h.window_start[1]:02d}",
+        window_end=f"{h.window_end[0]:02d}-{h.window_end[1]:02d}",
+        days=h.days,
+        bins=h.bins,
+        threshold_f=h.threshold_f,
+        at_or_above=h.at_or_above,
+        most_common=h.most_common,
+    )
+
+
+def climate_charts(
+    session: Session, st: Station, now: datetime, rng: Literal["year", "12m"]
+) -> s.ClimateChartsResponse:
+    today = climate_date(now, st.tz, "LST")
+    start = today.replace(month=1, day=1) if rng == "year" else today - timedelta(days=364)
+    hist, normals = cc.load(session, st.id)
+    hist = [x for x in hist if x.d < today]  # history only: today is not final until tomorrow
+    w = cc.warmest(hist, today)
+    months = cc.month_by_month(hist, normals, start, today, today)
+    cal = cc.calendar(hist, normals, today)
+    return s.ClimateChartsResponse(
+        generated_at=now,
+        station_id=st.id,
+        range=rng,
+        start=start,
+        end=today,
+        latest_day=hist[-1].d if hist else None,
+        source_sid=st.climate_source,
+        threaded=bool(st.climate_source and st.climate_source.endswith("thr")),
+        since=hist[0].d if hist else None,
+        glance=_glance_out(cc.glance(hist, normals, start, today)),
+        how_often=_hist_out(cc.how_often(hist, today, services.high_so_far_f(session, st, now))),
+        warmest=s.WarmestOut(
+            month=w.month, since=w.since, top=w.top, so_far_days=w.so_far_days,
+            so_far_avg=w.so_far_avg, so_far_rank=w.so_far_rank,
+        ),
+        months=[
+            s.MonthRowOut(
+                year=m.year, month=m.month, normal_avg_hi=m.normal_avg_hi, avg_hi=m.avg_hi,
+                days=m.days, partial=m.partial,
+            )
+            for m in months
+        ],
+        calendar=[
+            s.CalendarDayOut(date=c.d, hi=c.hi, normal_hi=c.normal_hi, diff=c.diff) for c in cal
+        ],
+    )  # fmt: skip

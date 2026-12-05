@@ -194,3 +194,61 @@ export interface MapNearbyResponse {
   generated_at: string;
   stations: MapNearbyStation[];
 }
+
+/** v3 Phase 13: /api/premium/stations/{id}/climate?range=year|12m */
+export interface GlanceDay {
+  date: string;
+  hi: number | null;
+  lo: number | null;
+  normal_hi: number | null;
+  normal_lo: number | null;
+  record_hi: number | null;
+  record_lo: number | null;
+}
+export interface ClimateChartsResponse {
+  generated_at: string;
+  station_id: string;
+  range: "year" | "12m";
+  start: string;
+  end: string;
+  latest_day: string | null;
+  source_sid: string | null;
+  threaded: boolean;
+  since: string | null;
+  glance: {
+    days: GlanceDay[];
+    mean_departure_hi: number | null;
+    warmer_both: number;
+    colder_both: number;
+    records_hi: string[];
+    records_lo: string[];
+  };
+  how_often: {
+    first_year: number;
+    last_year: number;
+    window_start: string;
+    window_end: string;
+    days: number;
+    bins: [number, number][];
+    threshold_f: number | null;
+    at_or_above: number;
+    most_common: number | null;
+  };
+  warmest: {
+    month: number;
+    since: number | null;
+    top: [number, number][];
+    so_far_days: number;
+    so_far_avg: number | null;
+    so_far_rank: number | null;
+  };
+  months: {
+    year: number;
+    month: number;
+    normal_avg_hi: number | null;
+    avg_hi: number | null;
+    days: number;
+    partial: boolean;
+  }[];
+  calendar: { date: string; hi: number | null; normal_hi: number | null; diff: number | null }[];
+}

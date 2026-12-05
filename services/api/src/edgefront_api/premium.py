@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from edgefront_api import nearby_api, services
+from edgefront_api import climate_api, nearby_api, services
 from edgefront_api import schemas as s
 from edgefront_core.climate import climate_date, climate_day_bounds, effective_reports
 from edgefront_core.hf_store import SOURCE as HF_SOURCE
@@ -292,6 +292,17 @@ def hf_map(session: SessionDep, now: NowDep, cfg: CfgDep) -> s.MapResponse:
 def station_nearby(session: SessionDep, st: StationDep, now: NowDep) -> s.NearbyResponse:
     """The settlement station and its reviewed neighbours, upwind first (v3 Phase 12 C)."""
     return nearby_api.station_nearby(session, st, now)
+
+
+@premium_router.get("/stations/{station_id}/climate", response_model=s.ClimateChartsResponse)
+def station_climate(
+    session: SessionDep,
+    st: StationDep,
+    now: NowDep,
+    range: Annotated[Literal["year", "12m"], Query()] = "year",
+) -> s.ClimateChartsResponse:
+    """The Climate page charts (v3 Phase 13): history, records, normals for one station."""
+    return climate_api.climate_charts(session, st, now, range)
 
 
 @premium_router.get("/map/nearby", response_model=s.MapNearbyResponse)

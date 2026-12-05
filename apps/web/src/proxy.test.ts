@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { authErrorMessage } from "@/components/auth/SignInForm";
 
-import { canonicalRedirect } from "./proxy";
+import { canonicalRedirect, stationRoute } from "./proxy";
 
 describe("one host (Google sign-in state cookie lives on the host the flow starts on)", () => {
   const site = "https://getedgefront.com";
@@ -32,5 +32,25 @@ describe("Google callback errors: plain words and a short code, never a technica
     expect(authErrorMessage("<script>alert(1)</script>")).toBe(
       "Something went wrong. Please try again.",
     );
+  });
+});
+
+describe("station URLs: 404 or redirect before rendering (owner A4; Climate page v3 Phase 13)", () => {
+  const known = new Set(["KDFW", "KNYC"]);
+  it("the station page and its Climate page", () => {
+    expect(stationRoute("/station/KDFW", known)).toEqual({ kind: "pass" });
+    expect(stationRoute("/station/KDFW/climate", known)).toEqual({ kind: "pass" });
+    expect(stationRoute("/station/KZZZ", known)).toEqual({ kind: "not-found" });
+    expect(stationRoute("/station/KZZZ/climate", known)).toEqual({ kind: "not-found" });
+    expect(stationRoute("/station/kdfw/climate", known)).toEqual({ kind: "redirect", to: "/station/KDFW/climate" }); // prettier-ignore
+    expect(stationRoute("/station/kdfw/", known)).toEqual({
+      kind: "redirect",
+      to: "/station/KDFW",
+    });
+    expect(stationRoute("/station/%E0%A4%A", known)).toEqual({ kind: "not-found" }); // bad escape
+  });
+  it("other paths are left alone", () => {
+    expect(stationRoute("/station/KDFW/opengraph-image", known)).toEqual({ kind: "pass" });
+    expect(stationRoute("/stations", known)).toEqual({ kind: "pass" });
   });
 });

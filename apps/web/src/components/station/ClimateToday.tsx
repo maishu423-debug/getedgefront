@@ -5,6 +5,8 @@
  * the CLI), else the station's own record, labelled as such. The release schedule is learned
  * from when each report was issued over the last 60 days; it is not an NWS schedule.
  */
+import Link from "next/link";
+
 import type { ClimateRecord, ClimateTodayResponse, HighSoFar, ReleaseRow } from "@/lib/types";
 import { hhmmTo12h } from "@/lib/time";
 
@@ -137,6 +139,9 @@ function ClimateCard({
               </Row>
             ) : null}
           </div>
+          <Link href={`/station/${data.station_id}/climate`} className="self-start text-[13.5px] font-semibold" data-testid="climate-charts-link">
+            Climate charts →
+          </Link>
           <p className="text-[12px] text-muted-2" data-testid="climate-source">
             Records: NOAA RCC-ACIS
             {data.normal_high_f !== null ? "; normals as labelled" : " (no normals published for this station)"}

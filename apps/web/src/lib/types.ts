@@ -456,5 +456,8 @@ export interface ClimateTodayResponse {
   normal_low_source: "cli" | "acis" | null;
   record_high: ClimateRecord | null;
   record_low: ClimateRecord | null;
+  /** this calendar year so far: average daily high minus the normal high */
+  ytd_departure_hi: number | null;
+  ytd_days: number;
   releases: ReleaseRow[];
 }

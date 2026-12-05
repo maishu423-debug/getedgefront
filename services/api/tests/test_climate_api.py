@@ -132,3 +132,62 @@ def test_cli_normal_preferred_when_the_cli_has_one(
     b = c.get("/api/v1/stations/KDFW/climate-today").json()
     assert (b["normal_high_f"], b["normal_high_source"]) == (61, "cli")
     assert (b["normal_low_f"], b["normal_low_source"]) == (41, "acis")  # the CLI printed none
+
+
+TOKEN = "climate-test-token"  # noqa: S105 - test value
+PCFG = Settings(_env_file=None, app_env="test", internal_api_token=TOKEN)
+
+
+def test_climate_charts_are_internal_only(loaded: Engine) -> None:
+    c = TestClient(create_app(loaded, now=lambda: NOW, settings=PCFG))
+    url = "/api/v1/internal/stations/KDFW/climate"
+    assert c.get(url).status_code == 403
+    r = c.get(url, headers={"X-Internal-Token": TOKEN})
+    assert r.status_code == 200
+    b = r.json()
+    assert (b["range"], b["start"], b["end"]) == ("year", "2026-01-01", "2026-12-04")
+    assert len(b["glance"]["days"]) == 338  # Jan 1 .. Dec 4
+    dec4 = b["glance"]["days"][-1]
+    assert (dec4["normal_hi"], dec4["record_hi"], dec4["record_lo"]) == (60, 74, 10)
+    assert dec4["hi"] is None  # today's stored row is not final: never shown, never a record
+    assert b["glance"]["records_hi"] == []
+    assert b["how_often"]["days"] == 3  # 1998, 2017, 2025 are in 1991..2025; 1882 is not
+    assert (b["how_often"]["bins"][0], b["how_often"]["bins"][-1]) == ([52, 1], [74, 2])
+    assert b["warmest"]["month"] == 12
+    assert len(b["calendar"]) == 30  # November
+    r12 = c.get(url + "?range=12m", headers={"X-Internal-Token": TOKEN}).json()
+    assert (r12["start"], len(r12["glance"]["days"])) == ("2025-12-05", 365)
+    assert c.get(url + "?range=all", headers={"X-Internal-Token": TOKEN}).status_code == 422
+
+
+def test_ytd_departure_in_the_free_response(
+    loaded: Engine, session_factory: sessionmaker[Session]
+) -> None:
+    with session_scope(session_factory) as s:
+        s.add(
+            ClimateNormal(
+                station_id="KDFW",
+                month=12,
+                day=3,
+                max_f=60,
+                min_f=40,
+                source_sid="DFWthr",
+                updated_at=NOW,
+            )
+        )
+        s.add(
+            ClimateDaily(
+                station_id="KDFW",
+                date=date(2026, 12, 3),
+                max_f=63,
+                min_f=45,
+                source_sid="DFWthr",
+                updated_at=NOW,
+            )
+        )
+    b = (
+        TestClient(create_app(loaded, now=lambda: NOW, settings=CFG))
+        .get("/api/v1/stations/KDFW/climate-today")
+        .json()
+    )
+    assert (b["ytd_departure_hi"], b["ytd_days"]) == (3.0, 1)  # Dec 3 only; today (Dec 4) excluded
