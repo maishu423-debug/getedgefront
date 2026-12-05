@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from edgefront_api import climate_api, nearby_api, services
+from edgefront_api import climate_api, forecast_api, nearby_api, services
 from edgefront_api import schemas as s
 from edgefront_core.climate import climate_date, climate_day_bounds, effective_reports
 from edgefront_core.hf_store import SOURCE as HF_SOURCE
@@ -303,6 +303,36 @@ def station_climate(
 ) -> s.ClimateChartsResponse:
     """The Climate page charts (v3 Phase 13): history, records, normals for one station."""
     return climate_api.climate_charts(session, st, now, range)
+
+
+@premium_router.get("/stations/{station_id}/forecast/ranges", response_model=s.NbmRangesResponse)
+def station_forecast_ranges(
+    session: SessionDep, st: StationDep, now: NowDep
+) -> s.NbmRangesResponse:
+    """NBM range chances for today and tomorrow (v3 Phase 14)."""
+    return forecast_api.nbm_ranges(session, st, now)
+
+
+@premium_router.get("/stations/{station_id}/forecast/accuracy", response_model=s.AccuracyResponse)
+def station_forecast_accuracy(
+    session: SessionDep, st: StationDep, now: NowDep
+) -> s.AccuracyResponse:
+    """Model accuracy, last 30/90 days, per model and lead (v3 Phase 14)."""
+    return forecast_api.model_accuracy(session, st, now)
+
+
+@premium_router.get("/stations/{station_id}/forecast/rise", response_model=s.RiseResponse)
+def station_forecast_rise(session: SessionDep, st: StationDep, now: NowDep) -> s.RiseResponse:
+    """Rise left today: NBM / HRRR remaining max vs the high so far (v3 Phase 14)."""
+    return forecast_api.rise_left(session, st, now)
+
+
+@premium_router.get("/stations/{station_id}/forecast/evolution", response_model=s.EvolutionResponse)
+def station_forecast_evolution(
+    session: SessionDep, st: StationDep, now: NowDep
+) -> s.EvolutionResponse:
+    """How the NWS forecast high/low for today and tomorrow changed (v3 Phase 14)."""
+    return forecast_api.evolution(session, st, now)
 
 
 @premium_router.get("/map/nearby", response_model=s.MapNearbyResponse)

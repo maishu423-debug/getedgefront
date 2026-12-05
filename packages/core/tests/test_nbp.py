@@ -20,7 +20,7 @@ from edgefront_core.registry import load_registry
 from edgefront_core.seed import seed
 
 REPO = Path(__file__).resolve().parents[3]
-TEXT = (FIXTURES / "nomads_text" / "blend_nbptx_t12z_20261205_3stations.txt").read_text(
+TEXT = (FIXTURES / "nomads_nbp" / "blend_nbptx_t12z_20261205_3stations.txt").read_text(
     encoding="ascii"
 )
 

@@ -64,3 +64,21 @@ with each forecast update (from part 1's stored values; starts empty).
 - **Q4. The NBM daytime max vs climate-day high**: show NBM range chances with the caveat (default),
   or hold them back until we can verify how often the two differ at each station (part 1 collects
   what is needed for that)?
+
+## 4. Decisions (owner, 2026-12-05) and what was built
+
+- **Q1:** designs will come from the owner's designer; until then data + API only (no page UI).
+- **Q2 HRRR: yes.** 2 m temperature only, hourly runs, to the end of the local climate day; same
+  rules as GFS. Live check: 14Z run, 18 steps, 21.4 MB, 76 s.
+- **Q3 NBM backfill: 90 days**, one time, dailies only. It uses NBH + NBS like the live runs
+  (~57 MB a day, ~5.2 GB in all: the first estimate of 2.6 GB counted NBS only). Accuracy is
+  verified against the CLI final, or the RCC-ACIS daily value where we have no CLI (we keep CLI
+  reports only since ingestion began).
+- **Q4:** NBM range chances shown now with the caveat "NBM daytime 12-hour max, not the
+  midnight-to-midnight climate-day high". After 30 days: per station, how often NBM's daytime max
+  matched the CLI high (to be defined with the design).
+- Internal + Premium routes (`/api/premium/stations/{id}/forecast/{ranges|accuracy|rise|evolution}`)
+  are in the 403 leak list; no page uses them yet.
+- Found while testing: model runs that change step (NBM hourly then 3-hourly, LAMP) lost their
+  3-hourly days in the archive (fixed); NBP starts 24 h after its cycle, so today's chances come
+  from the newest run that still has today (usually 00Z).

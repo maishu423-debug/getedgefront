@@ -33,6 +33,11 @@ const PREMIUM_ROUTES = [
   // v3 Phase 13
   "/api/premium/stations/KDFW/climate",
   "/api/premium/stations/KDFW/climate?range=12m",
+  // v3 Phase 14 (data only)
+  "/api/premium/stations/KDFW/forecast/ranges",
+  "/api/premium/stations/KDFW/forecast/accuracy",
+  "/api/premium/stations/KDFW/forecast/rise",
+  "/api/premium/stations/KDFW/forecast/evolution",
 ];
 
 /** Strings that only appear in 5-minute data (never in the free METAR rendering). */
