@@ -338,6 +338,18 @@ def seed_nearby_e2e(factory: sessionmaker[Session], end: datetime, now: datetime
         )
         for h in s.scalars(recent):
             h.wind_dir_deg, h.wind_kt = wind_from, 14
+        # ...and its METARs in the same window: the API takes the wind from whichever reading
+        # is newest, so a METAR at :53 must not say something else (it did: 18008KT, which
+        # made KGPM "upwind" for a few minutes after every :53 and failed CI on PR #24)
+        for m in s.scalars(
+            select(MetarReport).where(
+                MetarReport.station_id == "KDFW",
+                MetarReport.source == MARK,
+                MetarReport.observed_at >= end - timedelta(hours=2),
+            )
+        ):
+            m.wind_dir_deg, m.wind_kt = wind_from, 14
+            m.raw_text = m.raw_text.replace("18008KT", f"{wind_from:03d}14KT")
         ids = [lk.neighbour_id for lk in links if lk.neighbour_id != SILENT_NEIGHBOUR]
         stations = {x.id: x for x in s.scalars(select(Station).where(Station.id.in_(ids)))}
     rows: list[HfReading] = []
