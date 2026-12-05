@@ -51,6 +51,7 @@ def test_scheduler_has_all_jobs(monkeypatch: pytest.MonkeyPatch) -> None:
             "venue_check",
             "climate",
             "forecast_archive",
+            "nbm_nbp",
         }
     finally:
         settings.get_settings.cache_clear()

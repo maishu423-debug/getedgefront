@@ -55,6 +55,10 @@ def known_sources(settings: Settings) -> list[SourceInfo]:
             "climate", "Climate history, records and normals",
             "NOAA Regional Climate Centers · RCC-ACIS", 86_400,
         ),
+        SourceInfo(  # v3 Phase 14: polled every 30 min; a new cycle every 6 h
+            "nbm_nbp", "Model guidance · NBM probabilistic max/min (NBP)",
+            "NWS National Blend of Models", 1_800,
+        ),
         SourceInfo(  # v3 Phase 14: every 30 min, from stored forecasts (no upstream)
             "forecast_archive", "Forecast history (for model accuracy)", "EdgeFront", 1_800,
         ),

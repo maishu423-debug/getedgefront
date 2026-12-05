@@ -23,6 +23,7 @@ from edgefront_core.http import make_client
 from edgefront_core.metar_ingest import run_metar_ingest
 from edgefront_core.model_text_ingest import PfmIngest, TextModelIngest
 from edgefront_core.native_unit_check import run_native_unit_check
+from edgefront_core.nbp_ingest import run_nbp_ingest
 from edgefront_core.nws_products import NwsProductLister
 from edgefront_core.retention import run_retention
 from edgefront_core.settings import get_settings
@@ -112,6 +113,15 @@ def forecast_archive_job(factory: sessionmaker[Session]) -> None:
         log.warning(
             "forecast archive job ended with an error", extra={"source": "forecast_archive"}
         )
+
+
+def nbp_job(factory: sessionmaker[Session]) -> None:
+    """v3 Phase 14: NBM NBP percentiles (new cycle every 6 h; polled every 30 min)."""
+    try:
+        with make_client(timeout=120) as client:
+            run_nbp_ingest(factory, client, utcnow())
+    except Exception:  # logged + recorded in source_health by run_nbp_ingest
+        log.warning("nbp job ended with an error", extra={"source": "nbm_nbp"})
 
 
 def climate_job(factory: sessionmaker[Session]) -> None:
