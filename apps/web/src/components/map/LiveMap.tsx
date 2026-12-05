@@ -418,7 +418,7 @@ export function LiveMap() {
             </h2>
             <Seg label="Sort the list" value={sortBy} onChange={setSortBy} items={[["value", "Value"], ["id", "Station ID"]]} />
           </div>
-          <ol className="max-h-[560px] overflow-y-auto" data-testid="map-list">
+          <ol className="relative max-h-[560px] overflow-y-auto" data-testid="map-list">
             {sortStations(shown, metric, sortBy).map((st) => {
               const v = valueFor(st, metric);
               const on = st.station_id === selected;

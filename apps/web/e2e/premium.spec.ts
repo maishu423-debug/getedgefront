@@ -70,6 +70,12 @@ async function visitPublicPages(page: Page) {
   await page.waitForTimeout(1500);
 }
 
+/** Nothing (e.g. an sr-only span escaping a scroll box) makes the page longer than its footer. */
+async function endsAtFooter(page: Page, label: string) {
+  const extra = await page.evaluate(() => document.documentElement.scrollHeight - (document.querySelector("footer")!.getBoundingClientRect().bottom + scrollY)); // prettier-ignore
+  expect(extra, `${label}: blank space below the footer`).toBeLessThanOrEqual(1);
+}
+
 async function axe(page: Page, label: string) {
   // Sections below the fold use content-visibility:auto (Phase 6 B1): until scrolled to, they are
   // not laid out and axe would measure their text against whatever lies underneath (the footer).
@@ -156,6 +162,7 @@ test.describe("station page, Premium", () => {
     await page.getByRole("button", { name: "Hourly METAR", exact: true }).click();
     await expect(page.getByText(/\d+ reports in the last 24 h/)).toBeVisible();
     await expect(page.getByTestId("observed-legend")).toHaveText(/Observed \(5-min\)/, { timeout: 20_000 });
+    await endsAtFooter(page, "station premium");
     await axe(page, "station premium");
   }); // prettier-ignore
 
@@ -616,6 +623,7 @@ test.describe("live map, nearby stations (v3 Phase 12 F)", () => {
     await expect(panel.getByTestId("panel-nearby").locator(":scope > span").nth(1)).toContainText("KDTO");
     await expect(panel.getByTestId("panel-notice")).toContainText(/^KDTO dropped \d+° in \d+ min/);
     await expect(page.getByTestId("map-list-nearby").getByTestId("nearby-KDTO")).toBeVisible();
+    await endsAtFooter(page, "map premium");
     // zoom ≥ 8: the selected station's neighbours as dots, still no data call
     await jump(page, -97.04, 32.9, 8.2);
     await expect(page.getByTestId("map-canvas")).toHaveAttribute("data-nearby", "dots");
