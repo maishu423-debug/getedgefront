@@ -131,6 +131,18 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Migrate and seed (the api pre-deploy step)
         run: uv run python -m edgefront_core.deploy_db
+      # The e2e data ends "now" and the tests run ~6 min after it. In the first ~10 min of KDFW's
+      # climate day (midnight CST) there is no 5-minute reading of the new day yet, so the tests
+      # that read "today" can't pass. Wait out 23:45-00:12 CST (at most 27 min, ~2 % of runs).
+      # Checked by services/api/tests/test_e2e_seed_times.py; don't remove.
+      - name: Avoid Dallas midnight (e2e-midnight-guard)
+        run: |
+          m=$(( 10#$(TZ=Etc/GMT+6 date +%H) * 60 + 10#$(TZ=Etc/GMT+6 date +%M) ))
+          if [ "$m" -ge 1425 ] || [ "$m" -lt 12 ]; then
+            w=$(( (12 - m + 1440) % 1440 ))
+            echo "KDFW climate day just turning over ($m min past CST midnight): waiting $w min"
+            sleep $(( w * 60 ))
+          fi
       - name: Test data for the Premium e2e (METARs and 5-minute readings ending now)
         run: uv run python -m edgefront_core.e2e_seed --yes-this-is-a-test-database
       - name: Better Auth sees no schema drift

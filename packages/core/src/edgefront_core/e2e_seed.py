@@ -37,6 +37,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session, sessionmaker
 
+from edgefront_core.climate import climate_date, climate_day_bounds
 from edgefront_core.db import get_engine, make_sessionmaker, session_scope
 from edgefront_core.hf_store import SOURCE as HF_SOURCE
 from edgefront_core.hf_store import HfReading, upsert_readings
@@ -198,12 +199,19 @@ def seed_e2e(now: datetime) -> dict[str, int]:
         if st.id in NOT_IN_FEED:
             continue
         last = end - timedelta(minutes=45) if st.id == STALE else end
+        # the QC spike must be in today's climate day (the e2e test expects "1 reading excluded"
+        # today): 15 min before the newest reading, or the day's first reading just after
+        # midnight (found by test_e2e_seed_times at 00:13 CST)
+        spike_at = end - timedelta(minutes=15)
+        day_start, _ = climate_day_bounds(climate_date(end, st.tz, "LST"), st.tz, "LST")
+        if spike_at < day_start <= end:
+            spike_at = day_start
         readings = []
         t = start
         while t <= last:
             gap_from = end - timedelta(hours=3)
             if not (st.id == GAP and gap_from <= t < gap_from + timedelta(minutes=40)):
-                readings.append(hf_reading(st, t, spike_at=end - timedelta(minutes=15)))
+                readings.append(hf_reading(st, t, spike_at=spike_at))
             t += timedelta(minutes=5)
         with session_scope(factory) as s:
             for hour_start in sorted({r.observed_at.replace(minute=0) for r in readings}):
@@ -238,8 +246,6 @@ CLIMATE_STATION = "KDFW"
 
 def seed_climate_e2e(factory: sessionmaker[Session], now: datetime) -> int:
     """v3 Phase 13: made-up climate history, normals and CLI issue times for KDFW (see above)."""
-    from edgefront_core.climate import climate_date
-
     today = climate_date(now, "America/Chicago", "LST")
     sid = CLIMATE_STATION
     with session_scope(factory) as s:
